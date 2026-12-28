@@ -1,4 +1,4 @@
-# UsfmTools
+# SwordSmith
 
 An editing engine and a desktop editor for working with [USFM](https://ubsicap.github.io/usfm/) (Unified Standard Format Markers), a plain-text convention used for Bible translation files. The UI is TypeScript and React; parsing and language analysis run in Go.
 
@@ -6,7 +6,7 @@ An editing engine and a desktop editor for working with [USFM](https://ubsicap.g
 
 Two top-level areas:
 
-- **`app/`** — the **BibleEdit** desktop editor ([Wails](https://wails.io/)): a Go backend embedding the engine (see its [README](app/README.md)), and all the UI code in **`app/frontend/`** (see its [README](app/frontend/README.md))
+- **`app/`** — the **SwordSmith** desktop editor ([Wails](https://wails.io/)): a Go backend embedding the engine (see its [README](app/README.md)), and all the UI code in **`app/frontend/`** (see its [README](app/frontend/README.md))
 - **`usfm-parser-go/`** — the **Go module**: USFM parser, LSP-like editing engine, and standalone CLI (see its [README](usfm-parser-go/README.md))
 
 ```mermaid
@@ -31,7 +31,7 @@ flowchart TB
 | Name | Role |
 |--------|------|
 | **usfm-parser-go** | The USFM parser and analysis engine: error-tolerant parsing, diagnostics, syntax classification, completions, book/chapter structure, and preview HTML rendering — as a Go library, an asynchronous LSP-like engine, and the `usfm` CLI (`check`, `parse`). The only USFM parser in the repository (it replaced the original TypeScript parser). |
-| **app/frontend/src/components**, **language-service** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In BibleEdit the client is backed by the Go engine; tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
+| **app/frontend/src/components**, **language-service** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In SwordSmith the client is backed by the Go engine; tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
 | **app/frontend/src/model** | Parser-free helpers used by the UI layer: standard USFM **book identifier** metadata, file-picker grouping, and lightweight text scans (book code, picker header, chapter markers). |
 | **app** | Desktop USFM editor. The Go side binds the engine (`UsfmService`) and enforces file-access rules; `frontend/src/app/` implements the language-client protocol over the Wails bindings, forwarding CodeMirror change sets as incremental updates and receiving pushed diagnostics. |
 
@@ -40,7 +40,7 @@ Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpu
 ## Requirements
 
 - **[Bun 1.5+](https://bun.com/docs/installation)** — installs, runs, tests and bundles the TypeScript code (Node.js and npm are not needed)
-- **[Go 1.22+](https://go.dev/dl/)** — `usfm-parser-go` and the BibleEdit backend
+- **[Go 1.22+](https://go.dev/dl/)** — `usfm-parser-go` and the SwordSmith backend
 - Building the desktop app additionally needs the **[Wails CLI](https://wails.io/docs/gettingstarted/installation)** v2 and, on Linux, **WebKitGTK** (4.0 or 4.1)
 
 ## Build and test everything

@@ -4,14 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
 
-	"github.com/usfm-tools/bible-edit/internal/files"
-	"github.com/usfm-tools/bible-edit/internal/session"
+	"github.com/usfm-tools/sword-smith/internal/files"
+	"github.com/usfm-tools/sword-smith/internal/session"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -48,16 +49,23 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
-	a.sessionPath = defaultSessionPath()
-	a.loadSession()
-}
-
-func defaultSessionPath() string {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
-		return filepath.Join(os.TempDir(), files.SessionFileName)
+		a.sessionPath = filepath.Join(os.TempDir(), files.SessionFileName)
+		a.loadSession()
+		return
 	}
-	return filepath.Join(configDir, "BibleEdit", files.SessionFileName)
+	a.initSession(configDir)
+}
+
+// initSession loads the session saved under configDir, first bringing over the
+// one saved before the app was renamed, if needed.
+func (a *App) initSession(configDir string) {
+	a.sessionPath = filepath.Join(configDir, "SwordSmith", files.SessionFileName)
+	if err := session.MigrateLegacy(configDir, a.sessionPath); err != nil {
+		log.Printf("could not migrate the BibleEdit session: %v", err)
+	}
+	a.loadSession()
 }
 
 func (a *App) loadSession() {

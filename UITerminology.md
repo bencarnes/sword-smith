@@ -1,6 +1,6 @@
 # UI Terminology
 
-Names for the major parts of the BibleEdit UI (the `UsfmShell` from
+Names for the major parts of the SwordSmith UI (the `UsfmShell` from
 `app/frontend/src/components/usfm-shell`). Use these terms in
 change requests so it is clear which part is meant. Each entry gives the
 **term**, what it is, and where it lives in code.

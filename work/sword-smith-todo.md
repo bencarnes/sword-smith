@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7) and 3 (one `app/` folder) are done, except for checking Windows and macOS. Steps 4 to 6 have not been started.
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder) and 4 (rename to SwordSmith) are done, except for checking Windows and macOS. Steps 5 and 6 have not been started.
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -198,33 +198,33 @@ Use `SwordSmith` where users see the name and in the file names that use `BibleE
 
 **App name**
 
-- [ ] Window title in `main.go` and page title in `frontend/index.html`: `SwordSmith`.
-- [ ] `wails.json`: `name` to `sword-smith` and `outputfilename` to `SwordSmith`.
-- [ ] The app's build script: the binary names it reports (`SwordSmith`, `SwordSmith.exe`, `SwordSmith.app`).
+- [x] Window title in `main.go` and page title in `frontend/index.html`: `SwordSmith`. _Done: renamed._
+- [x] `wails.json`: `name` to `sword-smith` and `outputfilename` to `SwordSmith`. _Done: renamed._
+- [x] The app's build script: the binary names it reports (`SwordSmith`, `SwordSmith.exe`, `SwordSmith.app`). _Done: renamed._
 
 **Code names**
 
-- [ ] `go.mod`: module path to `github.com/usfm-tools/sword-smith`, plus the two imports in `app.go`.
-- [ ] `frontend/package.json`: `name` to `sword-smith-frontend`, then update the lockfile.
+- [x] `go.mod`: module path to `github.com/usfm-tools/sword-smith`, plus the two imports in `app.go`. _Done: renamed._
+- [x] `frontend/package.json`: `name` to `sword-smith-frontend`, then update the lockfile. _Done: renamed. Bun does not update the project name in `bun.lock`, so that line was edited by hand._
 - [x] The `build:bible-edit` command, or its replacement after the Bun move: `build:sword-smith`. _Done: no rename needed. Step 3 replaced it with `bun app/build.ts`._
-- [ ] Mentions in code comments, `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`. Leave completed entries in `work/` as history.
+- [x] Mentions in code comments, `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`. Leave completed entries in `work/` as history. _Done: updated._
 
-- [ ] Mentions of `UsfmTools` as the repo name: `README.md`, `AGENTS.md`, the root build script's output and the author in `wails.json`.
+- [x] Mentions of `UsfmTools` as the repo name: `README.md`, `AGENTS.md`, the root build script's output and the author in `wails.json`. _Done: the README title and the author are now `SwordSmith`, and `AGENTS.md` calls the repo `sword-smith`. The Go module path keeps its `usfm-tools` organisation name._
 
 **Saved user data**
 
 The app stores its current folder, recent folders and theme in `BibleEdit/BibleEdit_Session.json` under the user's config folder (`~/.config` on Linux). Renaming the path without a migration would make the app start as if newly installed.
 
-- [ ] Change the path to `SwordSmith/SwordSmith_Session.json`: the folder name in `app.go`, and `SessionFileName` in `internal/files/access.go` with its tests.
-- [ ] On startup, if the new file is missing and the old one exists, copy the old one to the new path. Leave the old file in place, so an older build still works.
-- [ ] The file-access rules allow only the exact session file name, so let the migration read the old name without allowing it generally.
-- [ ] Test three cases: only the old file exists, both exist (the new one wins), and neither exists.
+- [x] Change the path to `SwordSmith/SwordSmith_Session.json`: the folder name in `app.go`, and `SessionFileName` in `internal/files/access.go` with its tests. _Done: changed._
+- [x] On startup, if the new file is missing and the old one exists, copy the old one to the new path. Leave the old file in place, so an older build still works. _Done: `MigrateLegacy` in `internal/session/migrate.go`. It writes a temporary file and renames it, so an interrupted copy is never mistaken for a session._
+- [x] The file-access rules allow only the exact session file name, so let the migration read the old name without allowing it generally. _Done: the migration reads the old file directly. A test checks that the file service still refuses the old name._
+- [x] Test three cases: only the old file exists, both exist (the new one wins), and neither exists. _Done: in `app/app_test.go`. The first also checks that later changes leave the old file alone._
 
 **Check**
 
-- [ ] `git grep -niE "bible-?edit"` finds only the migration code, its tests, and the planning files in `work/`.
-- [ ] The app starts with its previous folder, recent folders and theme.
-- [ ] Old `BibleEdit` binaries in the git-ignored `build/bin/` are removed, so they are not run by mistake.
+- [x] `git grep -niE "bible-?edit"` finds only the migration code, its tests, and the planning files in `work/`. _Done: also a line in `app/README.md` that explains the migration._
+- [x] The app starts with its previous folder, recent folders and theme. _Done: on Linux, the built app was started with a copy of a real BibleEdit session and copied it across unchanged. The tests check that all three values load._
+- [x] Old `BibleEdit` binaries in the git-ignored `build/bin/` are removed, so they are not run by mistake. _Done: removed._
 
 The `usfm-parser-go` module keeps its name.
 

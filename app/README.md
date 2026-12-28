@@ -1,4 +1,4 @@
-# BibleEdit
+# SwordSmith
 
 Desktop USFM editor built with [Wails](https://wails.io/). It hosts **`UsfmShell`** (`frontend/src/components/`) and bridges file I/O through Go so the webview cannot read or write arbitrary paths.
 
@@ -9,11 +9,13 @@ All file access from the frontend goes through Go methods on `App` (`ReadFile`, 
 | Kind | Rule | Example |
 |------|------|---------|
 | USFM | Extension `.usfm` or `.sfm` (case-insensitive), any directory | `/projects/bible/GEN.usfm` |
-| Session | Exact basename `BibleEdit_Session.json`, any directory | `~/.config/BibleEdit/BibleEdit_Session.json` |
+| Session | Exact basename `SwordSmith_Session.json`, any directory | `~/.config/SwordSmith/SwordSmith_Session.json` |
 
 Everything else is rejected with `access denied`. There is no path-prefix restriction — only the filename/extension rules above.
 
-The session file stores the current USFM folder, recent folders, and UI settings (theme). By default it is written to `$XDG_CONFIG_HOME/BibleEdit/BibleEdit_Session.json` (or the platform equivalent).
+The session file stores the current USFM folder, recent folders, and UI settings (theme). By default it is written to `$XDG_CONFIG_HOME/SwordSmith/SwordSmith_Session.json` (or the platform equivalent).
+
+The app used to be called BibleEdit. If there is no SwordSmith session file yet, the app copies `BibleEdit/BibleEdit_Session.json` from the same config folder on startup (`internal/session/migrate.go`) and leaves the original in place.
 
 ## Layout
 
@@ -102,7 +104,7 @@ cd frontend && bun install --frozen-lockfile && bun run build && cd ..
 wails build -s -tags webkit2_41   # omit -tags on systems with webkit2gtk-4.0
 ```
 
-The binary is emitted as `build/bin/BibleEdit` (`BibleEdit.exe` on Windows, `BibleEdit.app` on macOS).
+The binary is emitted as `build/bin/SwordSmith` (`SwordSmith.exe` on Windows, `SwordSmith.app` on macOS).
 
 ## Go tests
 

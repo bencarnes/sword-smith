@@ -10,7 +10,7 @@ now the only USFM parser in the repository. It serves three roles:
   publication-style preview HTML
 - an **editing engine** — an LSP-like, asynchronous service that keeps a
   synchronized copy of each open document and analyzes it off the caller's
-  thread (this is what the `bible-edit` Wails app embeds)
+  thread (this is what the SwordSmith Wails app embeds)
 - a **standalone CLI** — `usfm check` and `usfm parse` (`cmd/usfm`)
 
 The module lives at the repository root, beside the app that uses it. Module path: `github.com/usfm-tools/usfm-parser-go`
@@ -484,7 +484,7 @@ lifecycle, but much simpler and tailored to USFM editing — there is no
 go-to-definition, no JSON-RPC, no capability negotiation. Like an LSP server
 it owns a copy of every open document, keeps it in sync through incremental
 edits, and runs analysis asynchronously; unlike LSP it is called through
-plain Go function calls (in bible-edit: Wails js/go bindings).
+plain Go function calls (in SwordSmith: Wails js/go bindings).
 
 ### Document sync
 
@@ -514,7 +514,7 @@ eng.Close("file.usfm")
 Each open document has one worker goroutine. Edits mark the document dirty;
 the worker always analyzes the **latest** snapshot, so rapid edits coalesce
 naturally (intermediate versions are skipped, no timers needed — an optional
-`Options.Debounce` window exists but bible-edit runs without one). Results
+`Options.Debounce` window exists but SwordSmith runs without one). Results
 are version-stamped `Analysis` values (AST + diagnostics) delivered through
 `Options.OnAnalysis` with strictly increasing versions per document; stale
 results are dropped, and closing a document discards in-flight work. All
@@ -555,7 +555,7 @@ found and 2 on usage/I-O problems. `parse` prints the full `ParseResult`
 (AST with positions, plus errors) as JSON and always exits 0 when parsing
 ran; use `check` to gate on errors.
 
-## How bible-edit integrates it
+## How SwordSmith integrates it
 
 ```
 CodeMirror editor ──change sets──▶ DocumentSync (app/frontend, TS)

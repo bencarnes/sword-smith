@@ -19,7 +19,7 @@ import type {
  * but does no analysis: diagnostics, tokens and completions are always empty,
  * no analyses are pushed, book/chapter structure comes from the lightweight
  * text scans in `src/model`, and the preview is the escaped source in
- * a `<pre>`. Applications inject an engine-backed client instead (bible-edit).
+ * a `<pre>`. Applications inject an engine-backed client instead (SwordSmith).
  */
 export function createStubLanguageClient(): UsfmLanguageClient {
   const docs = new Map<string, { version: number; text: string }>();

@@ -6,12 +6,12 @@ type RecentFolder struct {
 	Label string `json:"label"`
 }
 
-// ApplicationSettings mirrors the controls package settings shape.
+// ApplicationSettings mirrors the frontend settings shape.
 type ApplicationSettings struct {
 	Theme string `json:"theme"`
 }
 
-// Data is persisted in BibleEdit_Session.json.
+// Data is persisted in SwordSmith_Session.json.
 type Data struct {
 	CurrentFolder string               `json:"currentFolder"`
 	RecentFolders []RecentFolder       `json:"recentFolders"`

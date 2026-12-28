@@ -15,6 +15,6 @@
 //     completions, structure, preview)
 //   - cmd/usfm: standalone CLI tool
 //
-// It is consumed as a library by the bible-edit Wails app and usable as a
+// It is consumed as a library by the SwordSmith Wails app and usable as a
 // standalone CLI.
 package usfm

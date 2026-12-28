@@ -58,7 +58,7 @@ export interface UsfmShellProps {
   /**
    * Language client serving diagnostics, syntax highlighting, and
    * completions for all editor tabs (e.g. the Wails-backed Go engine in
-   * bible-edit). Defaults to the inert stub client (`createStubLanguageClient`).
+   * SwordSmith). Defaults to the inert stub client (`createStubLanguageClient`).
    */
   readonly languageClient?: UsfmLanguageClient;
   /** Initial expanded state for the left sidebar. Default `true`. */

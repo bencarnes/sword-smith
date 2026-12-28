@@ -1,4 +1,4 @@
-// Package engine is the stateful editing engine behind bible-edit's USFM
+// Package engine is the stateful editing engine behind SwordSmith's USFM
 // support. Modeled on the LSP document lifecycle but simplified: the engine
 // keeps its own copy of each open document, kept in sync by the editor via
 // Open / ApplyChanges / Close with monotonically increasing versions.

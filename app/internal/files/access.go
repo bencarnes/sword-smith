@@ -7,7 +7,7 @@ import (
 )
 
 // SessionFileName is the exact basename allowed for the application session file.
-const SessionFileName = "BibleEdit_Session.json"
+const SessionFileName = "SwordSmith_Session.json"
 
 // ErrAccessDenied is returned when a path is not an allowed USFM file or session file.
 var ErrAccessDenied = errors.New("access denied: path is not an allowed USFM file or session file")

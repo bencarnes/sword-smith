@@ -12,7 +12,7 @@ func TestIsUsfmPath(t *testing.T) {
 		{"/anywhere/GEN.sfm", true},
 		{"/anywhere/GEN.SFM", true},
 		{"/anywhere/GEN.txt", false},
-		{"/anywhere/BibleEdit_Session.json", false},
+		{"/anywhere/SwordSmith_Session.json", false},
 	}
 	for _, tc := range cases {
 		if got := IsUsfmPath(tc.path); got != tc.want {
@@ -26,10 +26,11 @@ func TestIsSessionPath(t *testing.T) {
 		path string
 		want bool
 	}{
-		{"/home/user/BibleEdit_Session.json", true},
-		{"/tmp/BibleEdit_Session.json", true},
-		{"/tmp/bibleedit_session.json", false},
+		{"/home/user/SwordSmith_Session.json", true},
+		{"/tmp/SwordSmith_Session.json", true},
+		{"/tmp/swordsmith_session.json", false},
 		{"/tmp/session.json", false},
+		{"/tmp/BibleEdit_Session.json", false}, // the old name; only the migration reads it
 		{"/tmp/GEN.usfm", false},
 	}
 	for _, tc := range cases {
@@ -43,7 +44,7 @@ func TestAllowedForReadWrite(t *testing.T) {
 	allowed := []string{
 		"/a/GEN.usfm",
 		"/b/book.SFM",
-		"/c/BibleEdit_Session.json",
+		"/c/SwordSmith_Session.json",
 	}
 	for _, path := range allowed {
 		if !AllowedForRead(path) {

@@ -18,7 +18,7 @@ func main() {
 	usfmService := NewUsfmService()
 
 	err := wails.Run(&options.App{
-		Title:  "BibleEdit",
+		Title:  "SwordSmith",
 		Width:  1280,
 		Height: 800,
 		AssetServer: &assetserver.Options{

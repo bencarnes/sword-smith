@@ -124,7 +124,7 @@ export interface PreviewResult {
  * version, which may briefly lag the document version while re-analysis is
  * in flight (a push follows when it lands).
  *
- * Implementations: the Wails-backed adapter in bible-edit (Go engine).
+ * Implementations: the Wails-backed adapter in SwordSmith (Go engine).
  */
 export interface UsfmLanguageClient {
   /** Register a document. id is any stable identifier (e.g. file path). */

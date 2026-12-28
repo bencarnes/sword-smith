@@ -1,4 +1,4 @@
-module github.com/usfm-tools/bible-edit
+module github.com/usfm-tools/sword-smith
 
 go 1.22.0
 

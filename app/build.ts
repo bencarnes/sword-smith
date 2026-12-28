@@ -1,4 +1,4 @@
-// Build BibleEdit (Wails desktop app).
+// Build SwordSmith (Wails desktop app).
 // Cross-platform (Windows, macOS, Linux). Run from the repository root with
 // `bun app/build.ts`, or from here with `bun build.ts`.
 
@@ -61,7 +61,7 @@ console.log("\n==> wails build");
 await run("wails", ["build", "-s", ...tags]);
 
 const binaries: Partial<Record<NodeJS.Platform, string>> = {
-  win32: "BibleEdit.exe",
-  darwin: "BibleEdit.app",
+  win32: "SwordSmith.exe",
+  darwin: "SwordSmith.app",
 };
-console.log(`\nBuilt: ${join(ROOT, "build", "bin", binaries[process.platform] ?? "BibleEdit")}`);
+console.log(`\nBuilt: ${join(ROOT, "build", "bin", binaries[process.platform] ?? "SwordSmith")}`);

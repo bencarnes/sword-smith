@@ -25,7 +25,7 @@ export interface UsfmPreviewProps {
   updateDebounceMs?: number;
   /**
    * Language client whose `renderPreview` produces the HTML (e.g. the Go
-   * engine in bible-edit). Defaults to the inert stub client, which shows the escaped source.
+   * engine in SwordSmith). Defaults to the inert stub client, which shows the escaped source.
    */
   languageClient?: UsfmLanguageClient;
   /**

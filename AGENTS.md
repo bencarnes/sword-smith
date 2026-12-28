@@ -2,12 +2,12 @@
 
 ## Cursor Cloud specific instructions
 
-This repository ("UsfmTools") contains tools for processing USFM (Unified Standard Format Markers) scripture text: a Go parser/engine module, and a Wails desktop app with a TypeScript UI.
+This repository ("sword-smith") contains tools for processing USFM (Unified Standard Format Markers) scripture text: a Go parser/engine module, and a Wails desktop app with a TypeScript UI.
 
 ### Project Layout
 
 - `usfm-parser-go/` — **Go module** (`github.com/usfm-tools/usfm-parser-go`): USFM parser, diagnostics, preview renderer, LSP-like async engine, and the `usfm` CLI (`cmd/usfm`). See its README for architecture and protocol.
-- `app/` — **BibleEdit** desktop editor (Wails): Go backend binding the engine
+- `app/` — **SwordSmith** desktop editor (Wails): Go backend binding the engine
 - `app/frontend/` — all the UI code, bundled by Vite:
   - `src/app/` — startup and Wails wiring
   - `src/components/`, `src/language-service/` — React + CodeMirror UI controls and the `UsfmLanguageClient` protocol. Keep these from importing `src/app/`, so the controls stay reusable
@@ -48,6 +48,6 @@ This repository ("UsfmTools") contains tools for processing USFM (Unified Standa
 - **npm install scripts are disabled** for security: `ignoreScripts = true` in `bunfig.toml`, plus an empty `trustedDependencies` in `package.json`, which switches off Bun's built-in list of trusted packages. Keep both. If a new dependency seems to need its install script, look for an alternative or ask first.
 - Builds install with `--frozen-lockfile`; after changing `package.json`, run `bun install` and commit `bun.lock`.
 - TypeScript sources use `.js` extensions in relative imports; Bun, Vite and TypeScript resolve them to the `.ts` files.
-- Language features (diagnostics, highlighting, completions, preview) flow through the `UsfmLanguageClient` protocol (`app/frontend/src/language-service/protocol.ts`). In BibleEdit it is backed by the Go engine over Wails bindings (`app/frontend/src/app/language-client.ts`); without an injected client, components fall back to an inert stub (`createStubLanguageClient`, `language-service/stub-client.ts`): it tracks documents but returns no diagnostics, tokens or completions, derives structure from the `src/model` text scans, and previews the escaped source. Tests that assert on highlighting or diagnostics inject the regex-based fake in `app/frontend/tests/fake-language-client.ts`.
+- Language features (diagnostics, highlighting, completions, preview) flow through the `UsfmLanguageClient` protocol (`app/frontend/src/language-service/protocol.ts`). In SwordSmith it is backed by the Go engine over Wails bindings (`app/frontend/src/app/language-client.ts`); without an injected client, components fall back to an inert stub (`createStubLanguageClient`, `language-service/stub-client.ts`): it tracks documents but returns no diagnostics, tokens or completions, derives structure from the `src/model` text scans, and previews the escaped source. Tests that assert on highlighting or diagnostics inject the regex-based fake in `app/frontend/tests/fake-language-client.ts`.
 - Editor views showing the same file share one client document via `createDocumentSessionManager` (`app/frontend/src/language-service/document-sessions.ts`), keyed by file id: edits forward to the client once and to sibling views synchronously (annotated CodeMirror transactions, excluded from the sibling's undo history); the `UsfmShell` owns the manager. Editors without a manager get a private document.
 - React tests use happy-dom (`tests/dom-setup.ts`, `tests/testing-react.ts`, `tests/dom-test-hooks.ts`). CodeMirror-heavy suites pass `flushTimers: true` to `registerDomTestHooks()` so pending timers finish before unmount.

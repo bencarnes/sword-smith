@@ -1,6 +1,6 @@
-# BibleEdit frontend
+# SwordSmith frontend
 
-All the UI code for the BibleEdit desktop app: app startup and Wails wiring in `src/app/`, and the React UI controls described below for editing USFM scripture text, built on [CodeMirror 6](https://codemirror.net/) with a language-server-style architecture.
+All the UI code for the SwordSmith desktop app: app startup and Wails wiring in `src/app/`, and the React UI controls described below for editing USFM scripture text, built on [CodeMirror 6](https://codemirror.net/) with a language-server-style architecture.
 
 ## Features
 
@@ -9,7 +9,7 @@ All the UI code for the BibleEdit desktop app: app startup and Wails wiring in `
 - **Autocomplete** — type `\` to get a filtered list of USFM markers with descriptions; navigate with arrows, accept with Tab
 - **Find and replace** — **Ctrl+F** / **Ctrl+H** open a VS Code–style search widget in the upper-right (built on [`@codemirror/search`](https://codemirror.net/docs/ref/#search)); chevron toggles the replace row; icon buttons for match case (**Aa**), whole word (**ab**), and regex (**.\***)
 - **Async language service** — LSP-inspired message protocol for clean separation between editor UI and language intelligence
-- **Publication preview** — **`UsfmPreview`** shows USFM as continuous reading text (similar to a Bible app), rendered by the language client (the Go engine in BibleEdit); only changed chapters are swapped into the DOM
+- **Publication preview** — **`UsfmPreview`** shows USFM as continuous reading text (similar to a Bible app), rendered by the language client (the Go engine in SwordSmith); only changed chapters are swapped into the DOM
 - **File picker** — **`UsfmFilePicker`** groups a folder's files by `\\id` code into Old Testament, New Testament, other standard, and non-standard lists; selection is reported through **`onFileSelect`**
 - **Chapter picker** — **`ChapterPicker`** lays out one book’s **`\\c`** markers as a wrapping row of equal-width buttons (labels are shown exactly as in the USFM, in source order); selection is reported through **`onChapterSelect`**
 
@@ -36,7 +36,7 @@ function App() {
 
 ### UsfmPreview
 
-Renders USFM as HTML for reading (not editing). The HTML comes from the language client's **`renderPreview`** / **`renderPreviewDocument`** (in BibleEdit, the Go engine's preview renderer), which emits a fixed set of `usfm-*` CSS class hooks — style them in your app's stylesheet to customize presentation. Without an injected **`languageClient`** the stub client shows the escaped source in a `<pre>`.
+Renders USFM as HTML for reading (not editing). The HTML comes from the language client's **`renderPreview`** / **`renderPreviewDocument`** (in SwordSmith, the Go engine's preview renderer), which emits a fixed set of `usfm-*` CSS class hooks — style them in your app's stylesheet to customize presentation. Without an injected **`languageClient`** the stub client shows the escaped source in a `<pre>`.
 
 ```tsx
 import { useState } from "react";
@@ -308,7 +308,7 @@ const markers = listChapterMarkersInUsfm("\\id PSA\n\\c 1\n\\p\n\\v 1\n\\c 2\n\\
 
 ### Language clients
 
-Components take an optional **`languageClient`** (**`UsfmLanguageClient`**, see `src/language-service/protocol.ts`). BibleEdit injects one backed by the Go engine. Without one, components fall back to **`createStubLanguageClient()`** / **`sharedStubLanguageClient()`**: an inert in-process client that keeps the document lifecycle but returns no diagnostics, tokens, or completions, derives book/chapter structure from the `src/model` text scans, and previews the escaped source. It keeps tests self-contained; it is not a USFM analyzer.
+Components take an optional **`languageClient`** (**`UsfmLanguageClient`**, see `src/language-service/protocol.ts`). SwordSmith injects one backed by the Go engine. Without one, components fall back to **`createStubLanguageClient()`** / **`sharedStubLanguageClient()`**: an inert in-process client that keeps the document lifecycle but returns no diagnostics, tokens, or completions, derives book/chapter structure from the `src/model` text scans, and previews the escaped source. It keeps tests self-contained; it is not a USFM analyzer.
 
 Book, chapter and file-picker helpers live in [`src/model/`](src/model/README.md).
 

@@ -1,4 +1,4 @@
-// Type-check and test everything: the BibleEdit frontend and backend,
+// Type-check and test everything: the SwordSmith frontend and backend,
 // and the Go parser module.
 // Cross-platform (Windows, macOS, Linux). Run from the repository root with
 // `bun build.ts`.
