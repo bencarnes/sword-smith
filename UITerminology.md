@@ -1,7 +1,7 @@
 # UI Terminology
 
 Names for the major parts of the BibleEdit UI (the `UsfmShell` from
-`packages/usfm-controls`, hosted by `apps/bible-edit`). Use these terms in
+`app/frontend/src/components/usfm-shell`). Use these terms in
 change requests so it is clear which part is meant. Each entry gives the
 **term**, what it is, and where it lives in code.
 

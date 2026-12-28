@@ -1,6 +1,6 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["apps/bible-edit/frontend/wailsjs"],
+  "$schema": "./app/frontend/node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["app/frontend/wailsjs"],
   "rules": {
     // Copying a collection before looping lets callbacks change it safely.
     "unicorn/no-useless-spread": "off"

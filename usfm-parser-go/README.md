@@ -13,8 +13,7 @@ now the only USFM parser in the repository. It serves three roles:
   thread (this is what the `bible-edit` Wails app embeds)
 - a **standalone CLI** — `usfm check` and `usfm parse` (`cmd/usfm`)
 
-The module lives at the repository root (not under `packages/`, which holds
-the TypeScript packages). Module path: `github.com/usfm-tools/usfm-parser-go`
+The module lives at the repository root, beside the app that uses it. Module path: `github.com/usfm-tools/usfm-parser-go`
 (consumed via a `replace` directive; it is not published).
 
 ## Package layout
@@ -559,17 +558,17 @@ ran; use `check` to gate on errors.
 ## How bible-edit integrates it
 
 ```
-CodeMirror editor ──change sets──▶ DocumentSync (usfm-controls, TS)
+CodeMirror editor ──change sets──▶ DocumentSync (app/frontend, TS)
         ▲                               │ openDocument/applyChanges/closeDocument
         │ squiggles, tokens,            ▼
-        │ completions, preview   UsfmService (apps/bible-edit/usfm.go, Wails bindings)
+        │ completions, preview   UsfmService (app/usfm.go, Wails bindings)
         │                               │ plain function calls
    usfm:analysis events                 ▼
         └────────────────────── engine.Engine (this module)
 ```
 
-- `apps/bible-edit/go.mod` depends on this module via a `replace` directive
-  pointing at `../../usfm-parser-go`.
+- `app/go.mod` depends on this module via a `replace` directive
+  pointing at `../usfm-parser-go`.
 - `UsfmService` (bound alongside the app struct) exposes the lifecycle and
   feature methods 1:1, plus two preview renderers: `RenderPreviewDocument`
   (renders the engine's synced copy — preferred when an editor is mounted,
@@ -580,8 +579,8 @@ CodeMirror editor ──change sets──▶ DocumentSync (usfm-controls, TS)
   event carrying `{id, version, diagnostics}`; the AST never crosses the
   bridge.
 - On the frontend, `createWailsLanguageClient()`
-  (`apps/bible-edit/frontend/src/language-client.ts`) implements the
-  `UsfmLanguageClient` protocol from `@usfm-tools/controls`. Editor views
+  (`app/frontend/src/app/language-client.ts`) implements the
+  `UsfmLanguageClient` protocol from `app/frontend/src/language-service/`. Editor views
   showing the same file share one engine document (document sessions keyed
   by file id; sibling views converge synchronously), synced through
   `DocumentSync` (ordered queue, monotonic versions, self-healing reopen if
@@ -589,7 +588,7 @@ CodeMirror editor ──change sets──▶ DocumentSync (usfm-controls, TS)
 
 Components fall back to an inert stub client (`createStubLanguageClient`:
 no diagnostics or highlighting, escaped-source preview) when no engine is
-injected (as in tests), so `usfm-controls` remains usable
+injected (as in tests), so the UI components remain usable
 without Go.
 
 ## Development

@@ -1,0 +1,10 @@
+[install]
+# Never run npm install scripts (preinstall/install/postinstall/prepare): they
+# are arbitrary code from the registry. Bun would otherwise still run them for
+# its built-in list of trusted packages. package.json also sets an empty
+# "trustedDependencies" list, so that list stays off even if this file is missed.
+ignoreScripts = true
+
+[test]
+# Registers the DOM before Testing Library loads.
+preload = ["./tests/dom-setup.ts"]

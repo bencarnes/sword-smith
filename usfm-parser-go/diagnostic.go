@@ -7,7 +7,7 @@ type Range struct {
 }
 
 // DiagnosticSeverity mirrors the TS language-service enum
-// (usfm-controls/src/language-service/protocol.ts) and LSP severity values.
+// (app/frontend/src/language-service/protocol.ts) and LSP severity values.
 type DiagnosticSeverity int
 
 const (

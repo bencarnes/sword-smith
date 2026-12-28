@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle) and 2 (Bun and TypeScript 7) are done, except for checking Windows, macOS and editor support. Steps 3 to 6 have not been started.
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7) and 3 (one `app/` folder) are done, except for checking Windows and macOS. Steps 4 to 6 have not been started.
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -139,9 +139,8 @@ Keep Vite for bundling. Wails' dev mode and the Tailwind setup already work with
 ### Check during the migration
 
 - [x] **An extra error message.** Bun logs a CodeMirror "Calls to EditorView.update are not allowed while an update is in progress" error twice per run, although every test passes. Deno's output does not show it. The trace points to happy-dom's simulated text selection, but the trial also resolved fresh package versions, so find the cause before dismissing it. _Done: harmless, and only in the tests. happy-dom fires `selectionchange` immediately, in the middle of CodeMirror's update; browsers fire it afterwards. It is intermittent: 1 of 4 full runs with the newest package versions, none with the locked ones._
-- [x] **The full app.** `wails build` and `wails dev` have not been tried with Bun. _Done: on Linux, `wails build` produces the binary, and `wails dev` starts the app and serves the frontend. The app has not been tested by hand._
+- [x] **The full app.** `wails build` and `wails dev` have not been tried with Bun. _Done: on Linux, `wails build` produces the binary, and `wails dev` starts the app and serves the frontend. The built app was also run by hand and works fine._
 - [ ] **Other platforms.** The trial ran only on Linux, not Windows or macOS.
-- [ ] **Editor support for TypeScript 7,** and any tool that uses TypeScript's JavaScript API.
 
 ### Why TypeScript 7
 
@@ -169,25 +168,25 @@ The app already has a `frontend/` folder, mostly startup and Wails wiring. `usfm
 
 **Move the code**
 
-- [ ] Move `apps/bible-edit/` to `app/`, including its `frontend/` folder.
-- [ ] Merge `usfm-controls` and `usfm-model` into `app/frontend/`, with one `package.json`, `tsconfig.json`, Vite config and Tailwind config.
-- [ ] Replace the `@usfm-tools/controls` and `@usfm-tools/model` imports with relative ones, then delete the matching Vite aliases.
-- [ ] Delete the hand-maintained 168-line type file, `usfm-controls.d.ts`. The UI source passes TypeScript 7 on its own, but has not been checked under the app's stricter settings.
-- [ ] Remove package exports that nothing uses any more.
-- [ ] Delete the empty `apps/` and `packages/` folders.
+- [x] Move `apps/bible-edit/` to `app/`, including its `frontend/` folder. _Done: moved._
+- [x] Merge `usfm-controls` and `usfm-model` into `app/frontend/`, with one `package.json`, `tsconfig.json`, Vite config and Tailwind config. _Done: one of each, all in `app/frontend/`, with the same locked package versions. With no root `package.json`, the build commands are now `bun build.ts` and `bun app/build.ts`; the package scripts run from `app/frontend/`. The linter's config stays at the root, because Oxlint cannot reach the build scripts from a subfolder._
+- [x] Replace the `@usfm-tools/controls` and `@usfm-tools/model` imports with relative ones, then delete the matching Vite aliases. _Done: done._
+- [x] Delete the hand-maintained 168-line type file, `usfm-controls.d.ts`. The UI source passes TypeScript 7 on its own, but has not been checked under the app's stricter settings. _Done: deleted. The UI source and tests pass the stricter settings unchanged._
+- [x] Remove package exports that nothing uses any more. _Done: deleted 8 `index.ts` files and trimmed the other 5. The code they exported is unchanged, so some of it may now be unused._
+- [x] Delete the empty `apps/` and `packages/` folders. _Done: deleted._
 
 **Update the paths**
 
-- [ ] In `app/go.mod`, change the `replace` path to `../usfm-parser-go`.
-- [ ] The build scripts, the stylesheet import in `main.tsx`, the root `.gitignore` and Tailwind's content paths.
-- [ ] `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`.
+- [x] In `app/go.mod`, change the `replace` path to `../usfm-parser-go`. _Done: done._
+- [x] The build scripts, the stylesheet import in `main.tsx`, the root `.gitignore` and Tailwind's content paths. _Done: updated._
+- [x] `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`. _Done: paths and names updated. The two UI READMEs are now `app/frontend/README.md` and `app/frontend/src/model/README.md`; step 6 combines them._
 
 The Bible corpus paths in the tests should not need changing: `app/frontend/tests/` is as deep as `packages/usfm-model/tests/`, and the Go module does not move.
 
 **Check**
 
-- [ ] All tests and type checks pass, and both `wails build` and `wails dev` work. The new layout has not been tried.
-- [ ] The build creates `app/frontend/dist` before running Go checks on the app. It is git-ignored, and Go fails to compile when an embedded folder is missing. This is already true today.
+- [x] All tests and type checks pass, and both `wails build` and `wails dev` work. The new layout has not been tried. _Done: on Linux: all 179 tests pass, `wails build` produces the binary, and `wails dev` starts the app. The app bundle is the same size as before, with identical CSS._
+- [x] The build creates `app/frontend/dist` before running Go checks on the app. It is git-ignored, and Go fails to compile when an embedded folder is missing. This is already true today. _Done: `build.ts` bundles the frontend first._
 
 Use `git mv` and keep behaviour changes out of this PR, so Git tracks the moves and the diff stays easy to review. Merge or close other open branches first, since moving this many files will cause conflicts.
 
@@ -207,7 +206,7 @@ Use `SwordSmith` where users see the name and in the file names that use `BibleE
 
 - [ ] `go.mod`: module path to `github.com/usfm-tools/sword-smith`, plus the two imports in `app.go`.
 - [ ] `frontend/package.json`: `name` to `sword-smith-frontend`, then update the lockfile.
-- [ ] The `build:bible-edit` command, or its replacement after the Bun move: `build:sword-smith`.
+- [x] The `build:bible-edit` command, or its replacement after the Bun move: `build:sword-smith`. _Done: no rename needed. Step 3 replaced it with `bun app/build.ts`._
 - [ ] Mentions in code comments, `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`. Leave completed entries in `work/` as history.
 
 - [ ] Mentions of `UsfmTools` as the repo name: `README.md`, `AGENTS.md`, the root build script's output and the author in `wails.json`.
@@ -238,7 +237,7 @@ The `usfm-parser-go` module keeps its name.
 
 Steps 1 to 5 each update the docs they affect, so the docs are never wrong in between. This last pass combines what is left and catches contradictions.
 
-- [ ] **Combine the package READMEs.** Merge the `usfm-controls` README (467 lines) and the `usfm-model` README (82 lines) into a shorter `app/frontend/README.md`. Drop the parts that describe a public library API, since the code is now internal to the app.
+- [ ] **Combine the package READMEs.** Merge `app/frontend/src/model/README.md` into `app/frontend/README.md`, and shorten it. Drop the parts that describe a public library API, since the code is now internal to the app.
 - [ ] **Read every doc from start to finish:** `README.md`, `AGENTS.md`, `UITerminology.md`, `app/README.md`, `app/frontend/README.md` and `usfm-parser-go/README.md`. Fix anything outdated, repeated or contradictory, and check the links between them.
 - [ ] **Try the commands** in those docs, and fix any that fail.
 - [ ] **Search for leftovers:** `git grep -niE "deno|ladle|storybook|npm|usfm-model|usfm-controls|apps/|packages/|bible-?edit|UsfmTools"`. Matches are fine in `work/`, the session file migration and references to the npm registry. "Deno" also matches ordinary words in the Bible text, such as "denounce".

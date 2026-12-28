@@ -1,38 +1,39 @@
 # UsfmTools
 
-Libraries, an editing engine, and a desktop editor for working with [USFM](https://ubsicap.github.io/usfm/) (Unified Standard Format Markers), a plain-text convention used for Bible translation files. The UI layer is TypeScript (Bun workspace); parsing and language analysis run in Go.
+An editing engine and a desktop editor for working with [USFM](https://ubsicap.github.io/usfm/) (Unified Standard Format Markers), a plain-text convention used for Bible translation files. The UI is TypeScript and React; parsing and language analysis run in Go.
 
 ## Architecture
 
-Three top-level areas:
+Two top-level areas:
 
-- **`packages/`** — the TypeScript libraries, part of a **Bun workspace** with the app frontend (root `package.json`)
+- **`app/`** — the **BibleEdit** desktop editor ([Wails](https://wails.io/)): a Go backend embedding the engine (see its [README](app/README.md)), and all the UI code in **`app/frontend/`** (see its [README](app/frontend/README.md))
 - **`usfm-parser-go/`** — the **Go module**: USFM parser, LSP-like editing engine, and standalone CLI (see its [README](usfm-parser-go/README.md))
-- **`apps/bible-edit/`** — the **BibleEdit** desktop editor ([Wails](https://wails.io/)): a Go backend embedding the engine, hosting the React `UsfmShell` frontend (see its [README](apps/bible-edit/README.md))
 
 ```mermaid
 flowchart TB
-  subgraph packages["packages/ (TypeScript, Bun workspace)"]
-    model["usfm-model\n(book identifiers, pickers, chapter scans)"]
-    controls["usfm-controls\n(React + CodeMirror UI, language-client protocol)"]
-  end
   subgraph go["usfm-parser-go/ (Go module)"]
     engine["parser · engine · preview · cmd/usfm"]
   end
-  subgraph app["apps/bible-edit/ (Wails)"]
-    bibleedit["Go backend + React frontend"]
+  subgraph app["app/ (Wails)"]
+    backend["Go backend"]
+    subgraph frontend["frontend/src/ (TypeScript)"]
+      model["model/\n(book identifiers, pickers, chapter scans)"]
+      controls["components/ + language-service/\n(React + CodeMirror UI, language-client protocol)"]
+      startup["app/\n(startup, Wails wiring)"]
+    end
   end
   model --> controls
-  controls --> bibleedit
-  engine --> bibleedit
+  controls --> startup
+  startup <--> backend
+  engine --> backend
 ```
 
 | Name | Role |
 |--------|------|
 | **usfm-parser-go** | The USFM parser and analysis engine: error-tolerant parsing, diagnostics, syntax classification, completions, book/chapter structure, and preview HTML rendering — as a Go library, an asynchronous LSP-like engine, and the `usfm` CLI (`check`, `parse`). The only USFM parser in the repository (it replaced the original TypeScript parser). |
-| **usfm-controls** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In BibleEdit the client is backed by the Go engine; standalone use and tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
-| **usfm-model** | Parser-free helpers used by the UI layer: standard USFM **book identifier** metadata, file-picker grouping, and lightweight text scans (book code, picker header, chapter markers). |
-| **apps/bible-edit** | Desktop USFM editor. The Go side binds the engine (`UsfmService`) and enforces file-access rules; the frontend implements the language-client protocol over the Wails bindings, forwarding CodeMirror change sets as incremental updates and receiving pushed diagnostics. |
+| **app/frontend/src/components**, **language-service** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In BibleEdit the client is backed by the Go engine; tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
+| **app/frontend/src/model** | Parser-free helpers used by the UI layer: standard USFM **book identifier** metadata, file-picker grouping, and lightweight text scans (book code, picker header, chapter markers). |
+| **app** | Desktop USFM editor. The Go side binds the engine (`UsfmService`) and enforces file-access rules; `frontend/src/app/` implements the language-client protocol over the Wails bindings, forwarding CodeMirror change sets as incremental updates and receiving pushed diagnostics. |
 
 Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpus used by tests; **`work/`** holds the backlog of work and the history of changes.
 
@@ -47,22 +48,23 @@ Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpu
 From the repository root (works on Windows, macOS, and Linux):
 
 ```bash
-bun run build
+bun build.ts
 ```
 
-The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around `bun run build` for POSIX shells.
+The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around it for POSIX shells.
 
-This installs the locked dependencies, then in parallel: type-checks all the TypeScript, runs the UI tests, runs `go vet` and `go test` in `usfm-parser-go/`, and bundles the app frontend before running `go vet` and `go test` in `apps/bible-edit/`.
+This installs the locked dependencies, then in parallel: type-checks all the TypeScript, runs the UI tests, runs `go vet` and `go test` in `usfm-parser-go/`, and bundles the app frontend before running `go vet` and `go test` in `app/`.
 
-npm install scripts are disabled (`bunfig.toml`), because they let any dependency run code on your machine.
+npm install scripts are disabled (`app/frontend/bunfig.toml`), because they let any dependency run code on your machine.
 
 TypeScript scripts directly:
 
 ```bash
-bun install       # after cloning, or after changing a package.json
-bun run check     # type-check the packages and the app frontend
+cd app/frontend
+bun install       # after cloning, or after changing package.json
+bun run check     # type-check
 bun run test      # run the UI tests
-bun test packages/usfm-model   # run some of them
+bun test tests/usfm-pane.test.tsx   # run some of them
 bun run lint      # lint
 ```
 
@@ -78,7 +80,7 @@ go build ./cmd/usfm        # the standalone CLI
 Desktop app:
 
 ```bash
-bun run build:bible-edit # bun install + vite build + wails build (from repo root)
+bun app/build.ts # bun install + vite build + wails build (from repo root)
 ```
 
 ## Contributing

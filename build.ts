@@ -1,13 +1,14 @@
-// Type-check and test everything: the UI packages, the BibleEdit frontend and
-// backend, and the Go parser module.
+// Type-check and test everything: the BibleEdit frontend and backend,
+// and the Go parser module.
 // Cross-platform (Windows, macOS, Linux). Run from the repository root with
-// `bun run build` (not `bun build`, which is Bun's own bundler).
+// `bun build.ts`.
 
 import { join } from "node:path";
 
 const ROOT = import.meta.dir;
 const PARSER = "usfm-parser-go";
-const APP = "apps/bible-edit";
+const APP = "app";
+const FRONTEND = `${APP}/frontend`;
 
 interface Step {
   readonly cwd: string;
@@ -48,18 +49,18 @@ async function sequence(...steps: Step[]): Promise<boolean> {
   return true;
 }
 
-if (!(await run({ cwd: ".", cmd: bun("install", "--frozen-lockfile") }))) process.exit(1);
+if (!(await run({ cwd: FRONTEND, cmd: bun("install", "--frozen-lockfile") }))) process.exit(1);
 
 const results = await Promise.all([
-  run({ cwd: ".", cmd: bun("run", "check") }),
-  run({ cwd: ".", cmd: bun("run", "test") }),
+  run({ cwd: FRONTEND, cmd: bun("run", "check") }),
+  run({ cwd: FRONTEND, cmd: bun("run", "test") }),
   sequence(
     { cwd: PARSER, cmd: ["go", "vet", "./..."] },
     { cwd: PARSER, cmd: ["go", "test", "./..."] },
   ),
   // The Go app embeds frontend/dist, so it only compiles once the bundle exists.
   sequence(
-    { cwd: `${APP}/frontend`, cmd: bun("run", "build") },
+    { cwd: FRONTEND, cmd: bun("run", "build") },
     { cwd: APP, cmd: ["go", "vet", "./..."] },
     { cwd: APP, cmd: ["go", "test", "./..."] },
   ),

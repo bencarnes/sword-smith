@@ -4,7 +4,7 @@
 // Originally ported from the (since removed) TypeScript publication view
 // model and preview renderer; the block/segment model and the emitted markup
 // (class names like usfm-line, usfm-v, usfm-chapter, …) are unchanged from
-// it, and front ends style and diff that markup (see usfm-controls'
+// it, and front ends style and diff that markup (see app/frontend's
 // preview-dom.ts).
 package preview
 
