@@ -1,10 +1,10 @@
 # Build speed and simplicity improvements
 
-Status: the new repo exists (step 0). Steps 1 to 5 have not been started.
+Status: the new repo exists (step 0). Steps 1 to 6 have not been started.
 
-**Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
+**Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
-All paths below are relative to the repo root. Steps 1 to 5 happen in the new repo, `/home/ben/sword-smith`; the old one is `/home/ben/UsfmTools`.
+All paths below are relative to the repo root. Steps 1 to 6 happen in the new repo, `/home/ben/sword-smith`; the old one is `/home/ben/UsfmTools`.
 
 ## Why replace Deno
 
@@ -228,6 +228,16 @@ The `usfm-parser-go` module keeps its name.
 - [ ] **Remove the fixed 200ms wait after each test.** The shared test setup (`deno-test-setup.ts` today) applies it to 48 tests across 6 files, about 9.6s of sleeping in total, and 25 of those tests are in `UsfmShell`. All tests passed without it in one Bun run, but clean up the pending timers properly rather than just deleting it, or tests may become flaky.
 - [ ] **Remove the `.sh` wrappers** if the package scripts make them redundant.
 
+## 6. Clean up the docs
+
+Steps 1 to 5 each update the docs they affect, so the docs are never wrong in between. This last pass combines what is left and catches contradictions.
+
+- [ ] **Combine the package READMEs.** Merge the `usfm-controls` README (467 lines) and the `usfm-model` README (82 lines) into a shorter `app/frontend/README.md`. Drop the parts that describe a public library API, since the code is now internal to the app.
+- [ ] **Read every doc from start to finish:** `README.md`, `AGENTS.md`, `UITerminology.md`, `app/README.md`, `app/frontend/README.md` and `usfm-parser-go/README.md`. Fix anything outdated, repeated or contradictory, and check the links between them.
+- [ ] **Try the commands** in those docs, and fix any that fail.
+- [ ] **Search for leftovers:** `git grep -niE "deno|ladle|storybook|npm|usfm-model|usfm-controls|apps/|packages/|bible-?edit|UsfmTools"`. Matches are fine in `todo.md`, the session file migration and references to the npm registry. "Deno" also matches ordinary words in the Bible text, such as "denounce".
+- [ ] **Keep finished `todo.md` entries as they are.** They are history, so old names and paths in them are correct.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
@@ -241,6 +251,7 @@ The new repo is in place (step 0). Open these pull requests there, each one tick
 3. PR 3: rearrange the folders into `app/`, with all the UI code in `app/frontend/`. Doing this after the Bun move means one toolchain to reconnect instead of two.
 4. PR 4: rename the app to SwordSmith, including the move of saved user data.
 5. PR 5: remove the 200ms waits and the leftover wrappers.
+6. PR 6: clean up the docs.
 
 # USFM editor typing performance
 
