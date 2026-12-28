@@ -46,24 +46,7 @@ async function runGo(args: string[]): Promise<void> {
   }
 }
 
-async function removeDir(path: string): Promise<void> {
-  try {
-    await Deno.remove(path, { recursive: true });
-  } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
-  }
-}
-
 console.log("UsfmTools — check and test Deno workspace packages (under packages/)");
-
-// Ladle (optional dev tooling) may create a workspace node_modules/ directory.
-// Remove it so Deno resolves npm: imports from its cache without invoking npm.
-await removeDir(join(ROOT, "node_modules"));
-for await (const entry of Deno.readDir(join(ROOT, "packages"))) {
-  if (entry.isDirectory) {
-    await removeDir(join(ROOT, "packages", entry.name, "node_modules"));
-  }
-}
 
 await runTask("packages/usfm-model", "check");
 await runTask("packages/usfm-controls", "check");

@@ -6,7 +6,7 @@ import { expect } from "@std/expect";
 import { cleanup, fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { createRef } from "react";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
-import { createFixtureUsfmShellHost } from "../src/components/usfm-shell/fixture-host.js";
+import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 import type { UsfmShellHost } from "../src/components/usfm-shell/host.js";
 import type { ApplicationSettings } from "../src/components/settings-pane/settings-model.js";
 import {

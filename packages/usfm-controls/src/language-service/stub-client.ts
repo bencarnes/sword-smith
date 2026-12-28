@@ -12,8 +12,8 @@ import type {
 } from "./protocol.js";
 
 /**
- * Inert in-process {@link UsfmLanguageClient} for component stories, tests
- * and standalone library use, where the Go engine isn't available.
+ * Inert in-process {@link UsfmLanguageClient} for tests and
+ * standalone library use, where the Go engine isn't available.
  *
  * It keeps the protocol's document lifecycle (version-gated incremental sync)
  * but does no analysis: diagnostics, tokens and completions are always empty,
@@ -80,7 +80,7 @@ let shared: UsfmLanguageClient | null = null;
 
 /**
  * Lazily created process-wide stub client, used as the default when no
- * client is injected (component stories, tests, standalone library use).
+ * client is injected (tests, standalone library use).
  */
 export function sharedStubLanguageClient(): UsfmLanguageClient {
   shared ??= createStubLanguageClient();

@@ -169,12 +169,12 @@ function App() {
 
 ### UsfmShell
 
-**`UsfmShell`** is a top-level application shell: a left sidebar with vertical icon tabs (file browser + folder-wide search) that **spans the full height of the shell**, and to its right a column with the **`UsfmWorkspace`** stacked above a collapsible bottom bar (the bottom bar does **not** extend under the sidebar). The shell is **host-agnostic** — it never touches the filesystem itself. Pass a **`UsfmShellHost`** that lists files and reads their contents; a fixture host (**`createFixtureUsfmShellHost`**) is exported for tests.
+**`UsfmShell`** is a top-level application shell: a left sidebar with vertical icon tabs (file browser + folder-wide search) that **spans the full height of the shell**, and to its right a column with the **`UsfmWorkspace`** stacked above a collapsible bottom bar (the bottom bar does **not** extend under the sidebar). The shell is **host-agnostic** — it never touches the filesystem itself. Pass a **`UsfmShellHost`** that lists files and reads their contents (for tests, there is an in-memory one in **`tests/fixture-host.ts`**).
 
 ```tsx
-import { UsfmShell, createFixtureUsfmShellHost } from "@usfm-tools/controls";
+import { UsfmShell, type UsfmShellHost } from "@usfm-tools/controls";
 
-const host = createFixtureUsfmShellHost();
+declare const host: UsfmShellHost; // your implementation (see below)
 <UsfmShell host={host} className="h-screen" />;
 ```
 
@@ -317,7 +317,7 @@ const markers = listChapterMarkersInUsfm("\\id PSA\n\\c 1\n\\p\n\\v 1\n\\c 2\n\\
 
 ### Language clients
 
-Components take an optional **`languageClient`** (**`UsfmLanguageClient`**, see `src/language-service/protocol.ts`). BibleEdit injects one backed by the Go engine. Without one, components fall back to **`createStubLanguageClient()`** / **`sharedStubLanguageClient()`**: an inert in-process client that keeps the document lifecycle but returns no diagnostics, tokens, or completions, derives book/chapter structure from the `@usfm-tools/model` text scans, and previews the escaped source. It keeps stories and tests self-contained; it is not a USFM analyzer.
+Components take an optional **`languageClient`** (**`UsfmLanguageClient`**, see `src/language-service/protocol.ts`). BibleEdit injects one backed by the Go engine. Without one, components fall back to **`createStubLanguageClient()`** / **`sharedStubLanguageClient()`**: an inert in-process client that keeps the document lifecycle but returns no diagnostics, tokens, or completions, derives book/chapter structure from the `@usfm-tools/model` text scans, and previews the escaped source. It keeps tests self-contained; it is not a USFM analyzer.
 
 The package also **re-exports** from **`@usfm-tools/model`**: **`buildUsfmFilePickerGroups`**, **`listChapterMarkersInUsfm`**, **`bookIdMarkerOffsetInUsfm`**, **`chapterNumberAtOrBeforeSourceOffset`**, the file-picker types, and **`ChapterMarkerInBook`**.
 
@@ -398,20 +398,14 @@ cd packages/usfm-controls
 | `deno task check` | Type-check `src/` |
 | `deno task test` | Run tests (happy-dom + Testing Library) |
 | `deno task lint` | Lint sources and tests |
-| `deno task ladle` | Start [Ladle](https://ladle.dev/) dev server for component stories |
-| `deno task ladle:build` | Build a static Ladle site to `build/` |
 
 React component tests import `./testing-react.ts`, which registers happy-dom before Loading Library. CodeMirror-heavy suites call `registerDomTestHooks({ flushTimers: true })`.
-
-Component stories (`*.stories.tsx`) use Ladle’s CSF-compatible format (`@ladle/react`). Global theming is configured in `.ladle/components.tsx` (wraps stories in `ThemeScope`). Vite resolves workspace packages via aliases in `vite.config.ts`. Ladle uses `@vitejs/plugin-react` (Babel) in `vite.config.ts` so story dev/build works with **Deno only** — no Node.js or npm CLI required.
 
 ### Project Structure
 
 ```
 packages/usfm-controls/
 ├── src/
-│   ├── fixtures/
-│   │   └── sample-bsb-genesis-usfm.ts
 │   ├── index.ts
 │   ├── styles.css
 │   ├── theme-tokens.ts
@@ -444,6 +438,7 @@ packages/usfm-controls/
 ├── tests/
 │   ├── dom-setup.ts
 │   ├── testing-react.ts
+│   ├── fixture-host.ts          # in-memory UsfmShellHost for tests
 │   ├── fake-language-client.ts  # regex highlighting + fake diagnostics for tests
 │   ├── unified-validation.test.ts
 │   ├── usfm-editor-debounce.test.tsx

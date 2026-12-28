@@ -218,7 +218,7 @@ export function workspaceFlattenNonEmptyGroups(model: UsfmWorkspaceModel): UsfmW
   return model.slots.filter((s) => s.tabIds.length > 0);
 }
 
-/** Build initial model from Storybook-style tab descriptors (`groupIndex` = row-major slot). */
+/** Build initial model from tab descriptors (`groupIndex` = row-major slot). */
 export function buildWorkspaceModelFromInitialTabs(
   initialTabs: readonly UsfmWorkspaceInitialTab[],
 ): UsfmWorkspaceModel {

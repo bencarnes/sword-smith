@@ -1,7 +1,7 @@
 /**
  * User-configurable settings surfaced by the {@link SettingsPane}. Persisted through the
  * {@link import("../usfm-shell/host.js").UsfmShellHost} so the production app (Tauri/Electron)
- * and the Storybook fixture share the same shape.
+ * and the test fixture share the same shape.
  */
 
 /** Color theme preference. `system` follows the OS light/dark setting. */

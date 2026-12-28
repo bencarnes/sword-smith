@@ -3,13 +3,6 @@ import type { UsfmLanguageClient } from "../../language-service/protocol.js";
 import { sharedStubLanguageClient } from "../../language-service/stub-client.js";
 import { applyPreviewHtml, type PreviewChunks } from "./preview-dom.js";
 
-/** Storybook (and URL state) may supply boolean controls as strings. */
-function normalizeVersePerLine(raw: unknown): boolean {
-  if (raw === true || raw === 1) return true;
-  if (typeof raw === "string" && raw.toLowerCase() === "true") return true;
-  return false;
-}
-
 export interface UsfmPreviewProps {
   /** Raw USFM source to render. */
   value: string;
@@ -50,13 +43,12 @@ export interface UsfmPreviewProps {
 export const UsfmPreview = memo(function UsfmPreview({
   value,
   documentId,
-  versePerLine,
+  versePerLine = false,
   updateDebounceMs = 0,
   languageClient,
   onRendered,
   className,
 }: UsfmPreviewProps) {
-  const versePerLineOn = normalizeVersePerLine(versePerLine);
   const [renderValue, setRenderValue] = useState(value);
   const [html, setHtml] = useState("");
   const generationRef = useRef(0);
@@ -88,10 +80,10 @@ export const UsfmPreview = memo(function UsfmPreview({
   useEffect(() => {
     const client = languageClient ?? sharedStubLanguageClient();
     const generation = ++generationRef.current;
-    const renderFromText = () => client.renderPreview(renderValue, { versePerLine: versePerLineOn });
+    const renderFromText = () => client.renderPreview(renderValue, { versePerLine });
     const rendering = documentId
       ? client
-          .renderPreviewDocument(documentId, { versePerLine: versePerLineOn })
+          .renderPreviewDocument(documentId, { versePerLine })
           .then((r) => r.html)
           // Document closed mid-request (e.g. the editor is remounting).
           .catch(() => renderFromText())
@@ -105,7 +97,7 @@ export const UsfmPreview = memo(function UsfmPreview({
       .catch(() => {
         // Client unavailable (e.g. backend restarting): keep the last HTML.
       });
-  }, [renderValue, versePerLineOn, languageClient, documentId]);
+  }, [renderValue, versePerLine, languageClient, documentId]);
 
   // Trusted HTML: renderPreview escapes all user-supplied text; it is
   // applied in the effect above, chunk-diffed against the previous render.

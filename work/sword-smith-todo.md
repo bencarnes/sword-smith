@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 to 6 have not been started.
+Status: the new repo exists (step 0). Step 1 (remove Ladle) is done. Steps 2 to 6 have not been started.
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -74,16 +74,19 @@ Do this once the new repo is on GitHub and before step 1, so later pull requests
 
 ## 1. Remove Ladle
 
+**Why:** a control that worked in Ladle did not necessarily work in the application, so supporting Ladle meant extra work and complexity. I rarely used it for testing, and it wasn't worth the cost.
+
 This is mostly a simplification; Ladle is not what makes the build slow.
 
-- [ ] Delete the 9 `*.stories.tsx` files (634 lines) and `.ladle/` in `packages/usfm-controls/`.
-- [ ] Delete `vite.config.ts`, `tailwind.config.js` and `postcss.config.js` in `packages/usfm-controls/`. The app has its own Vite and Tailwind config.
-- [ ] In `packages/usfm-controls/deno.json`, remove the `ladle` and `ladle:build` tasks and the `@ladle/react`, `vite`, `@vitejs/plugin-react`, `tailwindcss` and `autoprefixer` imports.
-- [ ] Remove the `@lezer/lr` import too, after confirming it is unused (no direct imports were found in `src`).
-- [ ] Regenerate `deno.lock`, if this lands before the Bun migration.
-- [ ] In `build.ts`, remove the `node_modules` cleanup, which exists only for Ladle.
-- [ ] Move `fixture-host.ts` and `sample-bsb-genesis-usfm.ts` into `tests/`, and drop `createFixtureUsfmShellHost` and its options type from the public exports. With the stories gone, only `usfm-shell.test.tsx` uses them.
-- [ ] Update `AGENTS.md`, `README.md` and `packages/usfm-controls/README.md`.
+- [x] Delete the 9 `*.stories.tsx` files (634 lines) and `.ladle/` in `packages/usfm-controls/`. _Done: deleted all 9 and the folder._
+- [x] Delete `vite.config.ts`, `tailwind.config.js` and `postcss.config.js` in `packages/usfm-controls/`. The app has its own Vite and Tailwind config. _Done: deleted. The app's JavaScript bundle is byte-identical before and after._
+- [x] In `packages/usfm-controls/deno.json`, remove the `ladle` and `ladle:build` tasks and the `@ladle/react`, `vite`, `@vitejs/plugin-react`, `tailwindcss` and `autoprefixer` imports. _Done: removed._
+- [x] Remove the `@lezer/lr` import too, after confirming it is unused (no direct imports were found in `src`). _Done: no imports in `src` or `tests` either. It is still installed as a dependency of the CodeMirror packages._
+- [x] Regenerate `deno.lock`, if this lands before the Bun migration. _Done: 538 npm packages down to 42, with no version changes to the ones that stay._
+- [x] In `build.ts`, remove the `node_modules` cleanup, which exists only for Ladle. _Done: removed, along with its `removeDir` helper._
+- [x] Move `fixture-host.ts` and `sample-bsb-genesis-usfm.ts` into `tests/`, and drop `createFixtureUsfmShellHost` and its options type from the public exports. With the stories gone, only `usfm-shell.test.tsx` uses them. _Done: moved and dropped from the exports._
+- [x] Update `AGENTS.md`, `README.md` and `packages/usfm-controls/README.md`. _Done: updated, plus the Ladle mention in `usfm-parser-go/README.md`, the `storybook-static/` line in `.gitignore`, and code comments that mentioned stories or Storybook._
+- [x] Remove the workaround in `UsfmPreview.tsx` that accepted `versePerLine` as a string, and its test. _Done: only Storybook passed strings; every caller in the app passes a boolean._
 
 For fast UI feedback, run `wails dev -tags webkit2_41` in `apps/bible-edit/`. It hot-reloads the real app with the real Go engine.
 

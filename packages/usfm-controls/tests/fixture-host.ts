@@ -1,7 +1,7 @@
 import { scanUsfmPickerHeaderFromText } from "@usfm-tools/model";
-import { SAMPLE_BSB_GENESIS_USFM, SAMPLE_EXO_SNIPPET_USFM } from "../../fixtures/sample-bsb-genesis-usfm.js";
-import type { ApplicationSettings } from "../settings-pane/settings-model.js";
-import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellRecentFolder } from "./host.js";
+import { SAMPLE_BSB_GENESIS_USFM, SAMPLE_EXO_SNIPPET_USFM } from "./sample-bsb-genesis-usfm.ts";
+import type { ApplicationSettings } from "../src/components/settings-pane/settings-model.js";
+import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellRecentFolder } from "../src/components/usfm-shell/host.js";
 
 const LEV_USFM = `\\id LEV
 \\c 1
@@ -73,7 +73,7 @@ export interface FixtureUsfmShellHostOptions {
 
 /**
  * In-memory host implementation. Returned promises resolve synchronously on a
- * microtask so callers exercise the async path. Intended for Storybook and tests.
+ * microtask so callers exercise the async path. For tests only.
  */
 export function createFixtureUsfmShellHost(options: FixtureUsfmShellHostOptions = {}): UsfmShellHost {
   const folders = options.folders ?? DEFAULT_FOLDERS;

@@ -30,7 +30,7 @@ flowchart TB
 | Name | Role |
 |--------|------|
 | **usfm-parser-go** | The USFM parser and analysis engine: error-tolerant parsing, diagnostics, syntax classification, completions, book/chapter structure, and preview HTML rendering — as a Go library, an asynchronous LSP-like engine, and the `usfm` CLI (`check`, `parse`). The only USFM parser in the repository (it replaced the original TypeScript parser). |
-| **usfm-controls** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In BibleEdit the client is backed by the Go engine; standalone use, stories and tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
+| **usfm-controls** | React controls: **`UsfmEditor`**, **`UsfmPreview`**, **`UsfmPane`**, **`UsfmWorkspace`**, **`UsfmShell`**, pickers — plus the **`UsfmLanguageClient`** protocol (LSP-like document sync + feature requests) they consume. In BibleEdit the client is backed by the Go engine; standalone use and tests fall back to an inert stub client (no diagnostics or highlighting, escaped-source preview). |
 | **usfm-model** | Parser-free helpers used by the UI layer: standard USFM **book identifier** metadata, file-picker grouping, and lightweight text scans (book code, picker header, chapter markers). |
 | **apps/bible-edit** | Desktop USFM editor. The Go side binds the engine (`UsfmService`) and enforces file-access rules; the frontend implements the language-client protocol over the Wails bindings, forwarding CodeMirror change sets as incremental updates and receiving pushed diagnostics. |
 
@@ -86,18 +86,6 @@ Run from a package directory (for example `packages/usfm-controls/`):
 | Type-check | `deno task check` |
 | Test | `deno task test` |
 | Lint | `deno task lint` |
-
-### Component stories (usfm-controls)
-
-Interactive component development uses [Ladle](https://ladle.dev/), run via Deno from `packages/usfm-controls/`:
-
-```bash
-cd packages/usfm-controls
-deno task ladle        # dev server (default http://localhost:61000/)
-deno task ladle:build  # static build to build/
-```
-
-Stories live next to components as `*.stories.tsx`. The first run may download npm dependencies into a workspace `node_modules/` directory (gitignored). Stories run without the Go engine — components fall back to the in-process TS language client.
 
 ## Contributing
 

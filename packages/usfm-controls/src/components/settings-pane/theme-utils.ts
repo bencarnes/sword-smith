@@ -42,7 +42,7 @@ let activeSource: SystemThemeSource = createMatchMediaSource();
 
 /**
  * Replace the source used to read the OS light/dark preference. Intended for native hosts that
- * can report the system scheme reliably; browser/Storybook builds keep the media-query default.
+ * can report the system scheme reliably; browser builds keep the media-query default.
  */
 export function setSystemThemeSource(source: SystemThemeSource): void {
   activeSource = source;

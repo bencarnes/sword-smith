@@ -589,7 +589,7 @@ CodeMirror editor ──change sets──▶ DocumentSync (usfm-controls, TS)
 
 Components fall back to an inert stub client (`createStubLanguageClient`:
 no diagnostics or highlighting, escaped-source preview) when no engine is
-injected (component stories, tests), so `usfm-controls` remains usable
+injected (as in tests), so `usfm-controls` remains usable
 without Go.
 
 ## Development

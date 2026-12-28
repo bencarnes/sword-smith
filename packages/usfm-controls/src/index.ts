@@ -63,14 +63,13 @@ export type {
   ResolvedTheme,
   SystemThemeSource,
 } from "./components/settings-pane/index.js";
-export { UsfmShell, createFixtureUsfmShellHost } from "./components/usfm-shell/index.js";
+export { UsfmShell } from "./components/usfm-shell/index.js";
 export type {
   UsfmShellProps,
   UsfmShellHandle,
   UsfmShellHost,
   UsfmShellFileEntry,
   UsfmShellRecentFolder,
-  FixtureUsfmShellHostOptions,
   SearchMatch as UsfmShellSearchMatch,
 } from "./components/usfm-shell/index.js";
 export { UsfmPreview } from "./components/usfm-preview/index.js";

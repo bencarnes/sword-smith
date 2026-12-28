@@ -62,19 +62,6 @@ describe("UsfmPreview", () => {
     });
   });
 
-  it("treats Storybook-style string 'true' as versePerLine on", async () => {
-    const { container } = render(
-      <UsfmPreview
-        value={MULTI_VERSE}
-        versePerLine={"true" as unknown as boolean}
-        languageClient={optionsClient()}
-      />,
-    );
-    await waitFor(() => {
-      expect(versePerLineRendered(container)).toBe("true");
-    });
-  });
-
   it("updates the rendered HTML when the versePerLine prop toggles", async () => {
     const client = optionsClient();
     const { container, rerender } = render(
