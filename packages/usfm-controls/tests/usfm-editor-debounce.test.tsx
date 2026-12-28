@@ -1,9 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks({ flushTimers: true });
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { createRef } from "react";
 import { EditorView } from "@codemirror/view";
 import { render, waitFor } from "./testing-react.ts";
@@ -19,7 +17,7 @@ function viewFromContainer(container: HTMLElement): EditorView {
 
 describe("UsfmEditor debounced onChange", () => {
   it("delays onChange until the debounce period elapses", async () => {
-    const onChange = spy((_value: string) => {});
+    const onChange = mock((_value: string) => {});
     const ref = createRef<UsfmEditorHandle>();
     const { container } = render(
       <UsfmEditor
@@ -39,15 +37,15 @@ describe("UsfmEditor debounced onChange", () => {
     const view = viewFromContainer(container);
     view.dispatch({ changes: { from: view.state.doc.length, insert: "!" } });
 
-    expect(onChange.calls.length).toBe(0);
+    expect(onChange.mock.calls.length).toBe(0);
 
     await waitFor(() => {
-      expect(onChange.calls.length).toBe(1);
+      expect(onChange.mock.calls.length).toBe(1);
     });
   });
 
   it("flushChange emits pending edits immediately", async () => {
-    const onChange = spy((_value: string) => {});
+    const onChange = mock((_value: string) => {});
     const ref = createRef<UsfmEditorHandle>();
     const { container } = render(
       <UsfmEditor
@@ -66,9 +64,9 @@ describe("UsfmEditor debounced onChange", () => {
     const view = viewFromContainer(container);
     view.dispatch({ changes: { from: view.state.doc.length, insert: "x" } });
 
-    expect(onChange.calls.length).toBe(0);
+    expect(onChange.mock.calls.length).toBe(0);
     ref.current!.flushChange();
-    expect(onChange.calls.length).toBe(1);
+    expect(onChange.mock.calls.length).toBe(1);
   });
 
   it("a clean flush emits nothing and does not block later external updates", async () => {
@@ -77,7 +75,7 @@ describe("UsfmEditor debounced onChange", () => {
     // with an echo that never arrives — after which edits from another tab
     // sharing the same file buffer were silently dropped.
     const initial = "\\id GEN\n\\p\n\\v 1 Hello.";
-    const onChange = spy((_value: string) => {});
+    const onChange = mock((_value: string) => {});
     const ref = createRef<UsfmEditorHandle>();
     const { container, rerender } = render(
       <UsfmEditor
@@ -93,7 +91,7 @@ describe("UsfmEditor debounced onChange", () => {
     });
 
     expect(ref.current!.flushChange()).toBe(initial);
-    expect(onChange.calls.length).toBe(0);
+    expect(onChange.mock.calls.length).toBe(0);
 
     // An edit made in another tab arrives as a new value prop: must apply.
     const fromOtherTab = "\\id GEN\n\\p\n\\v 1 Hello there.";
@@ -111,7 +109,7 @@ describe("UsfmEditor debounced onChange", () => {
 
   it("ignores stale value echoes and applies genuine external changes", async () => {
     const initial = "\\id GEN\n\\p\n\\v 1 Hello.";
-    const onChange = spy((_value: string) => {});
+    const onChange = mock((_value: string) => {});
     const ref = createRef<UsfmEditorHandle>();
     const { container, rerender } = render(
       <UsfmEditor
@@ -157,8 +155,8 @@ describe("UsfmEditor debounced onChange", () => {
   });
 
   it("fires onDirty once before debounced onChange", async () => {
-    const onChange = spy((_value: string) => {});
-    const onDirty = spy(() => {});
+    const onChange = mock((_value: string) => {});
+    const onDirty = mock(() => {});
     const { container } = render(
       <UsfmEditor
         value={"\\id GEN\n\\p\n\\v 1 Hello."}
@@ -176,7 +174,7 @@ describe("UsfmEditor debounced onChange", () => {
     const view = viewFromContainer(container);
     view.dispatch({ changes: { from: view.state.doc.length, insert: "?" } });
 
-    expect(onDirty.calls.length).toBe(1);
-    expect(onChange.calls.length).toBe(0);
+    expect(onDirty.mock.calls.length).toBe(1);
+    expect(onChange.mock.calls.length).toBe(0);
   });
 });

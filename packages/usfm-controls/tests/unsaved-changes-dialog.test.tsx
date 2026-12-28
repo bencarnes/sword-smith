@@ -1,17 +1,15 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "./testing-react.ts";
 import { UnsavedChangesDialog } from "../src/components/usfm-shell/unsaved-changes-dialog.js";
 
 describe("UnsavedChangesDialog", () => {
   it("offers save, discard, and cancel actions", () => {
-    const onSave = spy(() => {});
-    const onDiscard = spy(() => {});
-    const onCancel = spy(() => {});
+    const onSave = mock(() => {});
+    const onDiscard = mock(() => {});
+    const onCancel = mock(() => {});
     render(
       <UnsavedChangesDialog
         fileName="GEN.usfm"
@@ -22,7 +20,7 @@ describe("UnsavedChangesDialog", () => {
     );
     expect(screen.getByText(/GEN\.usfm/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("unsaved-changes-save"));
-    expect(onSave.calls.length).toBe(1);
+    expect(onSave.mock.calls.length).toBe(1);
 
     cleanup();
     render(
@@ -34,7 +32,7 @@ describe("UnsavedChangesDialog", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("unsaved-changes-discard"));
-    expect(onDiscard.calls.length).toBe(1);
+    expect(onDiscard.mock.calls.length).toBe(1);
 
     cleanup();
     render(
@@ -46,6 +44,6 @@ describe("UnsavedChangesDialog", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("unsaved-changes-cancel"));
-    expect(onCancel.calls.length).toBe(1);
+    expect(onCancel.mock.calls.length).toBe(1);
   });
 });

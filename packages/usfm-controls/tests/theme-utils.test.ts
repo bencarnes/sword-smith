@@ -1,6 +1,5 @@
 
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { getSystemTheme, resolveUiTheme } from "../src/components/settings-pane/theme-utils.js";
 
 describe("theme-utils", () => {

@@ -1,5 +1,4 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { buildUsfmFilePickerGroups } from "../src/book-identifiers/usfm-file-picker-model.js";
 import {
   scanUsfmPickerHeader,

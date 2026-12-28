@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Step 1 (remove Ladle) is done. Steps 2 to 6 have not been started.
+Status: the new repo exists (step 0). Steps 1 (remove Ladle) and 2 (Bun and TypeScript 7) are done, except for checking Windows, macOS and editor support. Steps 3 to 6 have not been started.
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -109,33 +109,37 @@ Bun 1.5.0 was run on copies outside the repo, with small stand-ins for Deno's te
 
 **Packages**
 
-- [ ] Replace the `deno.json` files, `deno.lock` and `package-lock.json` with `package.json` workspaces and `bun.lock`. Step 3 reduces these to a single `package.json`.
-- [ ] Add `@testing-library/dom` as an explicit dependency.
-- [ ] Use TypeScript 7 for all type checks, with a `tsconfig.json` covering the UI packages.
+- [x] Replace the `deno.json` files, `deno.lock` and `package-lock.json` with `package.json` workspaces and `bun.lock`. Step 3 reduces these to a single `package.json`. _Done: new lockfile seeded from the old ones, so the app ships the same package versions as before. `@lezer/lr` is no longer listed in the frontend, since it is only an indirect dependency._
+- [x] Add `@testing-library/dom` as an explicit dependency. _Done: added to `usfm-controls`._
+- [x] Use TypeScript 7 for all type checks, with a `tsconfig.json` covering the UI packages. _Done: TypeScript 7.1.2. The root `tsconfig.json` covers both packages with their tests, and the build scripts; the frontend keeps its own stricter one._
 
 **Tests**
 
-- [ ] Swap the `@std/testing` and `@std/expect` imports for `bun:test` in all 29 test files and `deno-test-setup.ts`, and rename that file.
-- [ ] Replace `spy` with a small helper or Bun's `mock`. Bun's mock records calls in a different shape, so those assertions would change.
-- [ ] Replace `Deno.readDir` and `Deno.readTextFile` in three `usfm-model` tests with `node:fs/promises`.
-- [ ] Preload `dom-setup.ts` in `bunfig.toml`. Without it, 68 tests fail because Testing Library loads before the DOM exists.
-- [ ] Run tests with `bun test --parallel`, which also isolates each file.
+- [x] Swap the `@std/testing` and `@std/expect` imports for `bun:test` in all 29 test files and `deno-test-setup.ts`, and rename that file. _Done: renamed to `dom-test-hooks.ts`. `testing-react.ts` now imports `@testing-library/react/pure`; the normal entry sees Bun's global hooks and switches on `act` warnings that Deno never showed._
+- [x] Replace `spy` with a small helper or Bun's `mock`. Bun's mock records calls in a different shape, so those assertions would change. _Done: used `mock` and changed the assertions._
+- [x] Replace `Deno.readDir` and `Deno.readTextFile` in three `usfm-model` tests with `node:fs/promises`. _Done: replaced._
+- [x] Preload `dom-setup.ts` in `bunfig.toml`. Without it, 68 tests fail because Testing Library loads before the DOM exists. _Done: preloaded._
+- [x] Run tests with `bun test --parallel`, which also isolates each file. _Done: 179 tests in 10–13s. That is the trial's 180 minus the one removed with Ladle._
 
 **Build**
 
-- [ ] Port `build.ts` and `apps/bible-edit/build.ts` to Bun, and replace the `deno task` commands with package scripts.
-- [ ] Run the UI tests, type checks and Go checks in parallel.
-- [ ] Cover the app as well. The build currently skips the BibleEdit frontend type check and its Go vet and tests.
-- [ ] Point the install, build and dev commands in `wails.json` at Bun. Run Vite with `bun --bun` so it does not need Node.
-- [ ] Replace `deno lint`, since Bun has no linter. Biome and Oxlint are candidates; neither has been tried here.
-- [ ] Update `AGENTS.md` and the READMEs.
+- [x] Port `build.ts` and `apps/bible-edit/build.ts` to Bun, and replace the `deno task` commands with package scripts. _Done: `bun run build` and `bun run build:bible-edit`. Note that `bun build` is a different command, Bun's own bundler._
+- [x] Run the UI tests, type checks and Go checks in parallel. _Done: the full `bun run build` takes about 17s, with Go's compile cache warm, and now includes the app._
+- [x] Cover the app as well. The build currently skips the BibleEdit frontend type check and its Go vet and tests. _Done: all three are in the build. The frontend is bundled first, because the Go app embeds it._
+- [x] Point the install, build and dev commands in `wails.json` at Bun. Run Vite with `bun --bun` so it does not need Node. _Done: done, and the npm package aliases in `vite.config.ts` are gone because the workspace makes them unnecessary._
+- [x] Replace `deno lint`, since Bun has no linter. Biome and Oxlint are candidates; neither has been tried here. _Done: Oxlint, with `bun run lint`. It found only unused imports, now removed. One rule is off (`no-useless-spread`), because it flags deliberate copies._
+- [x] Update `AGENTS.md` and the READMEs. _Done: updated._
+
+**Security**
+
+- [x] Disable npm install scripts, which let any dependency run code on the machine. _Done: `ignoreScripts = true` in `bunfig.toml`, and an empty `trustedDependencies` in `package.json`, because Bun otherwise runs scripts for a built-in list of trusted packages. Tested with a package that has a `postinstall` script: it ran without the settings and was blocked with them, including when installing from the frontend folder as Wails does. The only packages here with install scripts are `esbuild` and `fsevents` (macOS only); builds work without them on Linux._
 
 Keep Vite for bundling. Wails' dev mode and the Tailwind setup already work with it, and Bun's own bundler would add risk for little gain.
 
 ### Check during the migration
 
-- [ ] **An extra error message.** Bun logs a CodeMirror "Calls to EditorView.update are not allowed while an update is in progress" error twice per run, although every test passes. Deno's output does not show it. The trace points to happy-dom's simulated text selection, but the trial also resolved fresh package versions, so find the cause before dismissing it.
-- [ ] **The full app.** `wails build` and `wails dev` have not been tried with Bun.
+- [x] **An extra error message.** Bun logs a CodeMirror "Calls to EditorView.update are not allowed while an update is in progress" error twice per run, although every test passes. Deno's output does not show it. The trace points to happy-dom's simulated text selection, but the trial also resolved fresh package versions, so find the cause before dismissing it. _Done: harmless, and only in the tests. happy-dom fires `selectionchange` immediately, in the middle of CodeMirror's update; browsers fire it afterwards. It is intermittent: 1 of 4 full runs with the newest package versions, none with the locked ones._
+- [x] **The full app.** `wails build` and `wails dev` have not been tried with Bun. _Done: on Linux, `wails build` produces the binary, and `wails dev` starts the app and serves the frontend. The app has not been tested by hand._
 - [ ] **Other platforms.** The trial ran only on Linux, not Windows or macOS.
 - [ ] **Editor support for TypeScript 7,** and any tool that uses TypeScript's JavaScript API.
 

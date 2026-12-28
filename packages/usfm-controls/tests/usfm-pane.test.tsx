@@ -1,10 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { cleanup, render, screen, fireEvent, waitFor } from "./testing-react.ts";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
+import { render, screen, fireEvent, waitFor } from "./testing-react.ts";
 import { UsfmPane } from "../src/components/usfm-pane/UsfmPane.js";
 import { VIEW_MODE_LABELS } from "../src/components/usfm-pane/view-mode-toggle.js";
 import { createStubLanguageClient } from "../src/language-service/stub-client.js";
@@ -132,7 +130,7 @@ describe("UsfmPane", () => {
   });
 
   it("shows a save button that is enabled only when dirty", () => {
-    const onSave = spy(() => {});
+    const onSave = mock(() => {});
     render(
       <UsfmPane
         value={"\\id GEN\n\\c 1\n\\p\n\\v 1 Hello."}
@@ -144,7 +142,7 @@ describe("UsfmPane", () => {
     const save = screen.getByTestId("usfm-pane-save");
     expect((save as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(save);
-    expect(onSave.calls.length).toBe(1);
+    expect(onSave.mock.calls.length).toBe(1);
   });
 
   it("cycles view mode when the toolbar control is clicked", () => {

@@ -14,7 +14,7 @@ now the only USFM parser in the repository. It serves three roles:
 - a **standalone CLI** — `usfm check` and `usfm parse` (`cmd/usfm`)
 
 The module lives at the repository root (not under `packages/`, which holds
-the JS/Deno packages). Module path: `github.com/usfm-tools/usfm-parser-go`
+the TypeScript packages). Module path: `github.com/usfm-tools/usfm-parser-go`
 (consumed via a `replace` directive; it is not published).
 
 ## Package layout

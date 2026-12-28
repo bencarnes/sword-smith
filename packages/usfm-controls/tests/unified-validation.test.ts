@@ -1,5 +1,4 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { EditorState } from "@codemirror/state";
 import { languageDiagnosticsToCm } from "../src/components/usfm-editor/codemirror-usfm.js";
 import { DiagnosticSeverity } from "../src/language-service/index.js";

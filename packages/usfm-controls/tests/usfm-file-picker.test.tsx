@@ -1,9 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { render, screen, fireEvent } from "./testing-react.ts";
 import { buildUsfmFilePickerGroups } from "@usfm-tools/model";
 import { UsfmFilePicker } from "../src/components/usfm-file-picker/UsfmFilePicker.js";
@@ -65,7 +63,7 @@ describe("UsfmFilePicker", () => {
   });
 
   it("fires onFileSelect with file id and code", () => {
-    const onFileSelect = spy((_selection: { fileId: string; code: string }) => {});
+    const onFileSelect = mock((_selection: { fileId: string; code: string }) => {});
     render(
       <UsfmFilePicker
         files={[{ id: "myfile", name: "LUK.usfm", usfm: "\\id LUK\n\\toc3 Luk\n\\c 1\n\\p\n" }]}
@@ -73,7 +71,7 @@ describe("UsfmFilePicker", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Open LUK\.usfm \(LUK\)/ }));
-    expect(onFileSelect.calls[0]?.args).toEqual([{ fileId: "myfile", code: "LUK" }]);
+    expect(onFileSelect.mock.calls[0]).toEqual([{ fileId: "myfile", code: "LUK" }]);
   });
 
   it("renders files without \\id using the file name", () => {
@@ -86,7 +84,7 @@ describe("UsfmFilePicker", () => {
   });
 
   it("fires onFileSelect with empty code when there is no \\id", () => {
-    const onFileSelect = spy((_selection: { fileId: string; code: string }) => {});
+    const onFileSelect = mock((_selection: { fileId: string; code: string }) => {});
     render(
       <UsfmFilePicker
         files={[{ id: "z", name: "zine.usfm", usfm: "\\toc1 Zine\n\\c 1\n\\p\n" }]}
@@ -94,7 +92,7 @@ describe("UsfmFilePicker", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /^Open zine\.usfm$/ }));
-    expect(onFileSelect.calls[0]?.args).toEqual([{ fileId: "z", code: "" }]);
+    expect(onFileSelect.mock.calls[0]).toEqual([{ fileId: "z", code: "" }]);
   });
 
   it("renders multiple copies of the same book as separate rows", () => {

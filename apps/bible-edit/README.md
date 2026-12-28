@@ -59,15 +59,14 @@ This is an accepted limitation. Working around it (e.g. querying the GTK theme t
 - Go 1.22+
 - [Wails v2](https://wails.io/docs/gettingstarted/installation) CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 - Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (Ubuntu 24.04+). If only WebKitGTK 4.1 is available, pass `-tags webkit2_41` to `wails build` (the included build script does this automatically).
-- Node.js (for the frontend bundle)
+- [Bun 1.5+](https://bun.com/docs/installation) (for the frontend bundle)
 
 ## Development
 
 From `apps/bible-edit`:
 
 ```bash
-cd frontend && npm install && cd ..
-wails dev
+wails dev   # also installs the frontend dependencies, with Bun
 ```
 
 `wails dev` runs the Vite dev server and opens the desktop window with hot reload.
@@ -87,10 +86,10 @@ blank page for this app.
 
 ## Build
 
-From the repository root (works on Windows, macOS, and Linux; requires [Deno 2+](https://docs.deno.com/runtime/getting_started/installation/)):
+From the repository root (works on Windows, macOS, and Linux; requires [Bun 1.5+](https://bun.com/docs/installation)):
 
 ```bash
-deno task build:bible-edit
+bun run build:bible-edit
 ```
 
 The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around it for POSIX shells.
@@ -98,8 +97,8 @@ The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around it fo
 Or manually:
 
 ```bash
-cd frontend && npm install && npm run build && cd ..
-wails build -tags webkit2_41   # omit -tags on systems with webkit2gtk-4.0
+cd frontend && bun install --frozen-lockfile && bun run build && cd ..
+wails build -s -tags webkit2_41   # omit -tags on systems with webkit2gtk-4.0
 ```
 
 The binary is emitted as `build/bin/BibleEdit` (`BibleEdit.exe` on Windows, `BibleEdit.app` on macOS).

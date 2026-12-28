@@ -15,7 +15,7 @@ React UI controls for editing USFM scripture text, built on [CodeMirror 6](https
 
 ## Installation
 
-Add `@usfm-tools/controls` as a dependency in your Deno workspace or import map. Peer dependencies: `react >= 18`, `react-dom >= 18`.
+Inside this repo's Bun workspace, add `"@usfm-tools/controls": "workspace:*"` to the `dependencies` in `package.json`. Peer dependencies: `react >= 18`, `react-dom >= 18`.
 
 ## Usage
 
@@ -383,21 +383,23 @@ Editors open a client document, forward CodeMirror change sets incrementally (**
 
 ### Prerequisites
 
-- Deno 2+
+- Bun 1.5+
 
 ### Setup
 
 ```bash
-cd packages/usfm-controls
+bun install   # from the repo root
 ```
 
 ### Tasks
 
+Run these from the repo root:
+
 | Command | Description |
 |---------|-------------|
-| `deno task check` | Type-check `src/` |
-| `deno task test` | Run tests (happy-dom + Testing Library) |
-| `deno task lint` | Lint sources and tests |
+| `bun run check` | Type-check all the TypeScript |
+| `bun test packages/usfm-controls` | Run this package's tests (happy-dom + Testing Library) |
+| `bun run lint` | Lint sources and tests |
 
 React component tests import `./testing-react.ts`, which registers happy-dom before Loading Library. CodeMirror-heavy suites call `registerDomTestHooks({ flushTimers: true })`.
 
@@ -448,7 +450,7 @@ packages/usfm-controls/
 │   ├── usfm-workspace.test.tsx
 │   ├── usfm-shell.test.tsx
 │   └── …
-└── deno.json
+└── package.json
 ```
 
 ## References

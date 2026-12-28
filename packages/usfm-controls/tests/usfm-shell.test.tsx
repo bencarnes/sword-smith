@@ -1,9 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks({ flushTimers: true });
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { cleanup, fireEvent, render, screen, waitFor } from "./testing-react.ts";
+import { describe, expect, it } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { createRef } from "react";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
 import { createFixtureUsfmShellHost } from "./fixture-host.ts";

@@ -1,5 +1,5 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
+import { readdir, readFile } from "node:fs/promises";
 import { buildUsfmFilePickerGroups } from "../src/book-identifiers/index.js";
 
 describe("buildUsfmFilePickerGroups", () => {
@@ -93,9 +93,9 @@ describe("buildUsfmFilePickerGroups", () => {
   it("groups the BSB corpus and edge-case files", async () => {
     const dir = new URL("../../../bibles/bsb/usfm/", import.meta.url);
     const files: { id: string; name: string; usfm: string }[] = [];
-    for await (const entry of Deno.readDir(dir)) {
-      if (!entry.name.endsWith(".usfm")) continue;
-      files.push({ id: entry.name, name: entry.name, usfm: await Deno.readTextFile(new URL(entry.name, dir)) });
+    for (const name of await readdir(dir)) {
+      if (!name.endsWith(".usfm")) continue;
+      files.push({ id: name, name, usfm: await readFile(new URL(name, dir), "utf8") });
     }
     files.push(
       { id: "empty-id", name: "empty-id.usfm", usfm: "\\id\n\\toc1 T\n" },

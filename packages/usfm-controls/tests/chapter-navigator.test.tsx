@@ -1,9 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { render, screen, fireEvent } from "./testing-react.ts";
 import { ChapterNavigator } from "../src/components/usfm-pane/chapter-navigator.js";
 
@@ -29,7 +27,7 @@ describe("ChapterNavigator", () => {
   });
 
   it("closes the menu and calls onChapterPicked when a chapter is chosen", () => {
-    const onChapterPicked = spy((_selection: { chapterNumber: string }) => {});
+    const onChapterPicked = mock((_selection: { chapterNumber: string }) => {});
     render(
       <ChapterNavigator
         navChapterText="1"
@@ -45,6 +43,6 @@ describe("ChapterNavigator", () => {
     );
     fireEvent.click(screen.getByLabelText("Chapter 1, select chapter"));
     fireEvent.click(screen.getByRole("button", { name: /Open chapter 2/ }));
-    expect(onChapterPicked.calls[0]?.args).toEqual([{ chapterNumber: "2" }]);
+    expect(onChapterPicked.mock.calls[0]).toEqual([{ chapterNumber: "2" }]);
   });
 });

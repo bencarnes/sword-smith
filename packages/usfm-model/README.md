@@ -8,7 +8,7 @@ Parsing, diagnostics, syntax classification and preview rendering live in the Go
 
 ## Installation
 
-Add `@usfm-tools/model` as a dependency in your Deno workspace or import map.
+Inside this repo's Bun workspace, add `"@usfm-tools/model": "workspace:*"` to the `dependencies` in `package.json`.
 
 ## Usage
 
@@ -49,21 +49,23 @@ chapterNumberAtOrBeforeSourceOffset(markers, markers[1]!.markerOffset); // "2"
 
 ### Prerequisites
 
-- Deno 2+
+- Bun 1.5+
 
 ### Setup
 
 ```bash
-cd packages/usfm-model
+bun install   # from the repo root
 ```
 
 ### Tasks
 
-| Command            | Description                |
-|--------------------|----------------------------|
-| `deno task check`  | Type-check `src/`          |
-| `deno task test`   | Run tests                  |
-| `deno task lint`   | Lint sources and tests     |
+Run these from the repo root:
+
+| Command | Description |
+|---------|-------------|
+| `bun run check` | Type-check all the TypeScript |
+| `bun test packages/usfm-model` | Run this package's tests |
+| `bun run lint` | Lint sources and tests |
 
 ### Project Structure
 
@@ -74,7 +76,7 @@ packages/usfm-model/
 │   ├── book-identifiers/                # Standard \\id codes, book-code/header scans, file picker groups
 │   └── list-chapter-markers-in-usfm.ts  # Lightweight \\c / \\id scans on raw USFM
 ├── tests/
-└── deno.json
+└── package.json
 ```
 
 ## License

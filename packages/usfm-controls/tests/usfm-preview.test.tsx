@@ -1,8 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks({ flushTimers: true });
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { render, waitFor } from "./testing-react.ts";
 import { UsfmPreview } from "../src/components/usfm-preview/UsfmPreview.js";
 import { createStubLanguageClient } from "../src/language-service/stub-client.js";

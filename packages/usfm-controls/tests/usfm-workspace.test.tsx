@@ -1,9 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { cleanup, render, screen, fireEvent } from "./testing-react.ts";
+import { describe, expect, it } from "bun:test";
+import { render, screen, fireEvent } from "./testing-react.ts";
 import { useState } from "react";
 import {
   buildWorkspaceModelFromInitialTabs,

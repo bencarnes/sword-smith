@@ -1,8 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks({ flushTimers: true });
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { useState } from "react";
 import { EditorView } from "@codemirror/view";
 import { undo } from "@codemirror/commands";

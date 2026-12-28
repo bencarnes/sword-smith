@@ -1,5 +1,5 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
+import { readdir, readFile } from "node:fs/promises";
 import { scanUsfmBookCode } from "../src/book-identifiers/usfm-book-code-scan.js";
 
 describe("scanUsfmBookCode", () => {
@@ -36,12 +36,12 @@ describe("scanUsfmBookCode", () => {
   it("reads each BSB book's code (named after its file)", async () => {
     const dir = new URL("../../../bibles/bsb/usfm/", import.meta.url);
     let files = 0;
-    for await (const entry of Deno.readDir(dir)) {
-      if (!entry.name.endsWith(".usfm")) continue;
-      const text = await Deno.readTextFile(new URL(entry.name, dir));
-      expect({ file: entry.name, code: scanUsfmBookCode(text) }).toEqual({
-        file: entry.name,
-        code: entry.name.replace(/\.usfm$/, ""),
+    for (const name of await readdir(dir)) {
+      if (!name.endsWith(".usfm")) continue;
+      const text = await readFile(new URL(name, dir), "utf8");
+      expect({ file: name, code: scanUsfmBookCode(text) }).toEqual({
+        file: name,
+        code: name.replace(/\.usfm$/, ""),
       });
       files++;
     }

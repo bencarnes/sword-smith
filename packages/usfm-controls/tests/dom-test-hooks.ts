@@ -1,4 +1,4 @@
-import { afterEach } from "@std/testing/bdd";
+import { afterEach } from "bun:test";
 import { cleanup } from "./testing-react.ts";
 
 type DomTestHookOptions = {

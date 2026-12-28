@@ -1,62 +1,72 @@
-// Type-check and test the active Deno workspace packages in dependency order,
-// then vet and test the Go module (usfm-parser-go).
-// Cross-platform (Windows, macOS, Linux). Run from anywhere: `deno task build`
+// Type-check and test everything: the UI packages, the BibleEdit frontend and
+// backend, and the Go parser module.
+// Cross-platform (Windows, macOS, Linux). Run from the repository root with
+// `bun run build` (not `bun build`, which is Bun's own bundler).
 
-import { dirname, fromFileUrl, join } from "@std/path";
+import { join } from "node:path";
 
-const ROOT = dirname(fromFileUrl(import.meta.url));
+const ROOT = import.meta.dir;
+const PARSER = "usfm-parser-go";
+const APP = "apps/bible-edit";
 
-async function runTask(rel: string, task: string): Promise<void> {
-  console.log("");
-  console.log(`==> [${rel}] deno task ${task}`);
-  const { code } = await new Deno.Command(Deno.execPath(), {
-    args: ["task", task],
-    cwd: join(ROOT, rel),
-    stdout: "inherit",
-    stderr: "inherit",
-  }).output();
-  if (code !== 0) {
-    console.error(`\nError: [${rel}] deno task ${task} failed (exit code ${code}).`);
-    Deno.exit(code);
-  }
+interface Step {
+  readonly cwd: string;
+  readonly cmd: readonly string[];
 }
 
-async function runGo(args: string[]): Promise<void> {
-  const rel = "usfm-parser-go";
-  console.log("");
-  console.log(`==> [${rel}] go ${args.join(" ")}`);
+const bun = (...args: string[]): string[] => [process.execPath, ...args];
+
+/** Run a step to completion, then print its output in one block. */
+async function run({ cwd, cmd }: Step): Promise<boolean> {
+  const label = `[${cwd}] ${cmd.join(" ").replace(process.execPath, "bun")}`;
+  const start = performance.now();
+  let output: string;
   let code: number;
   try {
-    ({ code } = await new Deno.Command("go", {
-      args,
-      cwd: join(ROOT, rel),
-      stdout: "inherit",
-      stderr: "inherit",
-    }).output());
+    const child = Bun.spawn([...cmd], { cwd: join(ROOT, cwd), stdout: "pipe", stderr: "pipe" });
+    const [out, err] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    code = await child.exited;
+    output = out + err;
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) {
-      console.error("\nError: go is not installed or not on PATH (needed for usfm-parser-go).");
-      Deno.exit(1);
-    }
-    throw e;
+    code = 1;
+    output = `Could not run '${cmd[0]}': ${e instanceof Error ? e.message : e}\n`;
   }
-  if (code !== 0) {
-    console.error(`\nError: [${rel}] go ${args.join(" ")} failed (exit code ${code}).`);
-    Deno.exit(code);
-  }
+  const seconds = ((performance.now() - start) / 1000).toFixed(1);
+  console.log(`\n==> ${label} — ${code === 0 ? "ok" : `FAILED (exit code ${code})`}, ${seconds}s`);
+  if (output.trim()) console.log(output.trimEnd());
+  return code === 0;
 }
 
-console.log("UsfmTools — check and test Deno workspace packages (under packages/)");
+/** Run steps one after another, stopping at the first failure. */
+async function sequence(...steps: Step[]): Promise<boolean> {
+  for (const step of steps) {
+    if (!(await run(step))) return false;
+  }
+  return true;
+}
 
-await runTask("packages/usfm-model", "check");
-await runTask("packages/usfm-controls", "check");
-await runTask("packages/usfm-model", "test");
-await runTask("packages/usfm-controls", "test");
+if (!(await run({ cwd: ".", cmd: bun("install", "--frozen-lockfile") }))) process.exit(1);
 
-await runGo(["vet", "./..."]);
-await runGo(["test", "./..."]);
+const results = await Promise.all([
+  run({ cwd: ".", cmd: bun("run", "check") }),
+  run({ cwd: ".", cmd: bun("run", "test") }),
+  sequence(
+    { cwd: PARSER, cmd: ["go", "vet", "./..."] },
+    { cwd: PARSER, cmd: ["go", "test", "./..."] },
+  ),
+  // The Go app embeds frontend/dist, so it only compiles once the bundle exists.
+  sequence(
+    { cwd: `${APP}/frontend`, cmd: bun("run", "build") },
+    { cwd: APP, cmd: ["go", "vet", "./..."] },
+    { cwd: APP, cmd: ["go", "test", "./..."] },
+  ),
+]);
 
-console.log("");
-console.log(
-  "Done. Packages export TypeScript source via deno.json exports. Run tasks from individual packages/ paths as needed.",
-);
+if (results.includes(false)) {
+  console.error("\nBuild failed; see the FAILED steps above.");
+  process.exit(1);
+}
+console.log("\nDone.");

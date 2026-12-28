@@ -1,18 +1,18 @@
 # UsfmTools
 
-Libraries, an editing engine, and a desktop editor for working with [USFM](https://ubsicap.github.io/usfm/) (Unified Standard Format Markers), a plain-text convention used for Bible translation files. The UI layer is TypeScript (Deno workspace); parsing and language analysis run in Go.
+Libraries, an editing engine, and a desktop editor for working with [USFM](https://ubsicap.github.io/usfm/) (Unified Standard Format Markers), a plain-text convention used for Bible translation files. The UI layer is TypeScript (Bun workspace); parsing and language analysis run in Go.
 
 ## Architecture
 
 Three top-level areas:
 
-- **`packages/`** — the TypeScript libraries, wired together as a **Deno workspace** (root `deno.json`)
+- **`packages/`** — the TypeScript libraries, part of a **Bun workspace** with the app frontend (root `package.json`)
 - **`usfm-parser-go/`** — the **Go module**: USFM parser, LSP-like editing engine, and standalone CLI (see its [README](usfm-parser-go/README.md))
 - **`apps/bible-edit/`** — the **BibleEdit** desktop editor ([Wails](https://wails.io/)): a Go backend embedding the engine, hosting the React `UsfmShell` frontend (see its [README](apps/bible-edit/README.md))
 
 ```mermaid
 flowchart TB
-  subgraph packages["packages/ (TypeScript, Deno workspace)"]
+  subgraph packages["packages/ (TypeScript, Bun workspace)"]
     model["usfm-model\n(book identifiers, pickers, chapter scans)"]
     controls["usfm-controls\n(React + CodeMirror UI, language-client protocol)"]
   end
@@ -38,28 +38,32 @@ Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpu
 
 ## Requirements
 
-- **[Deno 2+](https://docs.deno.com/runtime/getting_started/installation/)** — TypeScript packages
+- **[Bun 1.5+](https://bun.com/docs/installation)** — installs, runs, tests and bundles the TypeScript code (Node.js and npm are not needed)
 - **[Go 1.22+](https://go.dev/dl/)** — `usfm-parser-go` and the BibleEdit backend
-- Building the desktop app additionally needs the **[Wails CLI](https://wails.io/docs/gettingstarted/installation)** v2, **npm** (frontend bundle), and on Linux **WebKitGTK** (4.0 or 4.1)
+- Building the desktop app additionally needs the **[Wails CLI](https://wails.io/docs/gettingstarted/installation)** v2 and, on Linux, **WebKitGTK** (4.0 or 4.1)
 
 ## Build and test everything
 
 From the repository root (works on Windows, macOS, and Linux):
 
 ```bash
-deno task build
+bun run build
 ```
 
-The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around `deno task build` for POSIX shells.
+The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around `bun run build` for POSIX shells.
 
-This type-checks and tests the active Deno packages (`usfm-model`, `usfm-controls`), then runs `go vet ./...` and `go test ./...` in `usfm-parser-go/`.
+This installs the locked dependencies, then in parallel: type-checks all the TypeScript, runs the UI tests, runs `go vet` and `go test` in `usfm-parser-go/`, and bundles the app frontend before running `go vet` and `go test` in `apps/bible-edit/`.
 
-Workspace tasks directly:
+npm install scripts are disabled (`bunfig.toml`), because they let any dependency run code on your machine.
+
+TypeScript scripts directly:
 
 ```bash
-deno task check   # type-check usfm-model + usfm-controls
-deno task test    # run their test suites
-deno task lint    # lint packages/
+bun install       # after cloning, or after changing a package.json
+bun run check     # type-check the packages and the app frontend
+bun run test      # run the UI tests
+bun test packages/usfm-model   # run some of them
+bun run lint      # lint
 ```
 
 Go module directly:
@@ -74,18 +78,8 @@ go build ./cmd/usfm        # the standalone CLI
 Desktop app:
 
 ```bash
-deno task build:bible-edit # npm install + vite build + wails build (from repo root)
+bun run build:bible-edit # bun install + vite build + wails build (from repo root)
 ```
-
-## Per-package commands
-
-Run from a package directory (for example `packages/usfm-controls/`):
-
-| Task | Command |
-|------|---------|
-| Type-check | `deno task check` |
-| Test | `deno task test` |
-| Lint | `deno task lint` |
 
 ## Contributing
 

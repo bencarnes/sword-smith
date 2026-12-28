@@ -1,11 +1,9 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { buildUsfmFilePickerGroups } from "@usfm-tools/model";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "../src/components/usfm-shell/file-catalog.js";
-import type { UsfmShellHost } from "../src/components/usfm-shell/host.js";
 
 describe("buildUsfmFilePickerCatalog", () => {
   it("returns empty groups for an empty folder", async () => {

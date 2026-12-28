@@ -1,10 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
-import { cleanup, render, screen, fireEvent } from "./testing-react.ts";
+import { describe, expect, it, mock } from "bun:test";
+import { render, screen, fireEvent } from "./testing-react.ts";
 import { TabListDropdown } from "../src/components/usfm-workspace/tab-list-dropdown.js";
 
 
@@ -27,7 +25,7 @@ describe("TabListDropdown", () => {
   });
 
   it("activates a tab from the list", () => {
-    const onActivate = spy((_id: string) => {});
+    const onActivate = mock((_id: string) => {});
     render(
       <TabListDropdown
         tabIds={["a", "b"]}
@@ -41,6 +39,6 @@ describe("TabListDropdown", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Select tab" }));
     fireEvent.click(screen.getByRole("option", { name: "B.usfm" }));
-    expect(onActivate.calls[0]?.args).toEqual(["b"]);
+    expect(onActivate.mock.calls[0]).toEqual(["b"]);
   });
 });

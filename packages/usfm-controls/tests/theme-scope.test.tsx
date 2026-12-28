@@ -1,9 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { cleanup, fireEvent, render, screen, waitFor } from "./testing-react.ts";
+import { describe, expect, it } from "bun:test";
+import { fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { SettingsProvider, useSettings } from "../src/components/settings-pane/settings-context.js";
 import type { ApplicationSettings, SettingsHost } from "../src/components/settings-pane/settings-model.js";
 import { ThemeScope } from "../src/components/settings-pane/theme-scope.js";

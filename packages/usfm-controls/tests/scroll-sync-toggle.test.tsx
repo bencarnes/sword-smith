@@ -1,10 +1,8 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
-import { cleanup, render, screen, fireEvent } from "./testing-react.ts";
+import { describe, expect, it, mock } from "bun:test";
+import { render, screen, fireEvent } from "./testing-react.ts";
 import { ScrollSyncToggleButton } from "../src/components/usfm-pane/scroll-sync-toggle.js";
 
 
@@ -24,7 +22,7 @@ describe("ScrollSyncToggleButton", () => {
   });
 
   it("calls onToggle when clicked and chapters exist", () => {
-    const onToggle = spy((): void => {});
+    const onToggle = mock((): void => {});
     render(
       <ScrollSyncToggleButton
         scrollSyncEnabled
@@ -34,6 +32,6 @@ describe("ScrollSyncToggleButton", () => {
       />,
     );
     fireEvent.click(screen.getByRole("switch", { name: /scroll sync between editor and preview/i }));
-    expect(onToggle.calls.length).toBe(1);
+    expect(onToggle.mock.calls.length).toBe(1);
   });
 });

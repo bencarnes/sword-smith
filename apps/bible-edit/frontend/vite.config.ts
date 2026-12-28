@@ -8,12 +8,6 @@ import { defineConfig } from "vite";
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = path.join(rootDir, "../../..");
 
-const nodeModules = path.join(rootDir, "node_modules");
-
-function aliasNpmPackages(...names: string[]) {
-  return Object.fromEntries(names.map((name) => [name, path.join(nodeModules, name)]));
-}
-
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -23,21 +17,6 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      ...aliasNpmPackages(
-        "@codemirror/autocomplete",
-        "@codemirror/commands",
-        "@codemirror/language",
-        "@codemirror/lint",
-        "@codemirror/search",
-        "@codemirror/state",
-        "@codemirror/view",
-        "@lezer/highlight",
-        "@lezer/lr",
-        "crelt",
-        "react",
-        "react-dom",
-        "react/jsx-runtime",
-      ),
       "@usfm-tools/controls/styles.css": path.join(
         workspaceRoot,
         "packages/usfm-controls/src/styles.css",

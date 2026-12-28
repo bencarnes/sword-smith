@@ -1,5 +1,4 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
 import { createStubLanguageClient } from "../src/language-service/stub-client.js";
 import {
   chapterStructureFromEngine,

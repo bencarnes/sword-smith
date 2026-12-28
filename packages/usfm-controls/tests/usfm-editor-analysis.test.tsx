@@ -1,9 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks({ flushTimers: true });
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { EditorView } from "@codemirror/view";
 import { render, waitFor } from "./testing-react.ts";
 import { UsfmEditor } from "../src/components/usfm-editor/UsfmEditor.js";
@@ -65,7 +63,7 @@ function someDiagnostic(): Diagnostic {
 describe("UsfmEditor analysis pushes", () => {
   it("applies pushes at the forwarded version and skips stale ones", async () => {
     const { client, opens, push } = analysisPushClient();
-    const onDiagnostics = spy((_d: readonly Diagnostic[]) => {});
+    const onDiagnostics = mock((_d: readonly Diagnostic[]) => {});
     const { container } = render(
       <UsfmEditor
         value={"\\id GEN\n\\p\n\\v 1 Hello."}
@@ -84,23 +82,23 @@ describe("UsfmEditor analysis pushes", () => {
 
     // Push for a different document: ignored.
     push({ id: "someone-else", version: 99, diagnostics: [someDiagnostic()] });
-    expect(onDiagnostics.calls.length).toBe(0);
+    expect(onDiagnostics.mock.calls.length).toBe(0);
 
     // Fresh push at the open version: applied.
     push({ id: documentId, version: 1, diagnostics: [someDiagnostic()] });
-    expect(onDiagnostics.calls.length).toBe(1);
-    expect(onDiagnostics.calls[0]!.args[0]).toHaveLength(1);
+    expect(onDiagnostics.mock.calls.length).toBe(1);
+    expect(onDiagnostics.mock.calls[0]![0]).toHaveLength(1);
 
     // An edit forwards version 2; a late analysis of version 1 is stale and
     // must be skipped (its positions predate the edit).
     const view = viewFromContainer(container);
     view.dispatch({ changes: { from: 0, insert: "x" } });
     push({ id: documentId, version: 1, diagnostics: [] });
-    expect(onDiagnostics.calls.length).toBe(1);
+    expect(onDiagnostics.mock.calls.length).toBe(1);
 
     // The follow-up analysis at the forwarded version is applied.
     push({ id: documentId, version: 2, diagnostics: [] });
-    expect(onDiagnostics.calls.length).toBe(2);
-    expect(onDiagnostics.calls[1]!.args[0]).toHaveLength(0);
+    expect(onDiagnostics.mock.calls.length).toBe(2);
+    expect(onDiagnostics.mock.calls[1]![0]).toHaveLength(0);
   });
 });

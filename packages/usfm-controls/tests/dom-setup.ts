@@ -4,7 +4,7 @@ if (!GlobalRegistrator.isRegistered) {
   GlobalRegistrator.register();
 }
 
-// Deno 2 does not expose `window` as a global; happy-dom provides it on document.defaultView.
+// Make sure `window` is a global; happy-dom provides it on document.defaultView.
 if (!("window" in globalThis) && globalThis.document?.defaultView) {
   Object.defineProperty(globalThis, "window", {
     value: globalThis.document.defaultView,

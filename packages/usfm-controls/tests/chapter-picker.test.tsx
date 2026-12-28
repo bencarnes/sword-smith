@@ -1,9 +1,7 @@
-import { registerDomTestHooks } from "./deno-test-setup.ts";
+import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { spy } from "@std/testing/mock";
+import { describe, expect, it, mock } from "bun:test";
 import { render, screen, fireEvent } from "./testing-react.ts";
 import { ChapterPicker } from "../src/components/chapter-picker/ChapterPicker.js";
 
@@ -15,10 +13,10 @@ describe("ChapterPicker", () => {
   });
 
   it("fires onChapterSelect with the exact chapter number string", () => {
-    const onChapterSelect = spy((_selection: { chapterNumber: string }) => {});
+    const onChapterSelect = mock((_selection: { chapterNumber: string }) => {});
     render(<ChapterPicker chapterNumbers={["١"]} onChapterSelect={onChapterSelect} />);
     fireEvent.click(screen.getByRole("button", { name: /Open chapter ١/ }));
-    expect(onChapterSelect.calls[0]?.args).toEqual([{ chapterNumber: "١" }]);
+    expect(onChapterSelect.mock.calls[0]).toEqual([{ chapterNumber: "١" }]);
   });
 
   it("renders no buttons when the book has no chapters", () => {

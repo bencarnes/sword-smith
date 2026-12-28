@@ -1,5 +1,5 @@
-import { describe, it } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, it } from "bun:test";
+import { readFile } from "node:fs/promises";
 import {
   bookIdMarkerOffsetInUsfm,
   chapterNumberAtOrBeforeSourceOffset,
@@ -57,7 +57,7 @@ describe("listChapterMarkersInUsfm", () => {
 
   it("finds every chapter of Berean Psalms", async () => {
     const psaPath = new URL("../../../bibles/bsb/usfm/PSA.usfm", import.meta.url);
-    const usfm = await Deno.readTextFile(psaPath);
+    const usfm = await readFile(psaPath, "utf8");
     const markers = listChapterMarkersInUsfm(usfm);
     expect(markers.map((m) => m.number)).toEqual(
       Array.from({ length: 150 }, (_, i) => String(i + 1)),
