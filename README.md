@@ -34,7 +34,7 @@ flowchart TB
 | **usfm-model** | Parser-free helpers used by the UI layer: standard USFM **book identifier** metadata, file-picker grouping, and lightweight text scans (book code, picker header, chapter markers). |
 | **apps/bible-edit** | Desktop USFM editor. The Go side binds the engine (`UsfmService`) and enforces file-access rules; the frontend implements the language-client protocol over the Wails bindings, forwarding CodeMirror change sets as incremental updates and receiving pushed diagnostics. |
 
-Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpus used by tests; **`Plan/`** holds Obsidian-style planning notes (not part of the build); **`todo.md`** tracks in-flight work.
+Supporting directories: **`bibles/`** holds the Berean Standard Bible USFM corpus used by tests; **`todo.md`** is the backlog of work and the history of changes.
 
 ## Requirements
 

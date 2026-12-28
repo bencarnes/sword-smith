@@ -11,7 +11,7 @@ This repository ("UsfmTools") contains tools for processing USFM (Unified Standa
 - `packages/usfm-model/` — parser-free helpers (book identifiers, file-picker grouping, chapter/book-code text scans)
 - `apps/bible-edit/` — **BibleEdit** desktop editor (Wails): Go backend binding the engine + npm/vite React frontend
 - `bibles/bsb/usfm/` — Berean Standard Bible corpus (66 books) used by tests
-- `Plan/` — Obsidian-compatible planning documents; `todo.md` — in-flight work tracker
+- `todo.md` — backlog of work and history of changes, with more detail than the commit messages. When you finish an item, tick it off and add a short _Done_ note on what was done and why; keep finished entries
 
 All packages under `packages/` are **Deno projects** wired together as a [Deno workspace](https://docs.deno.com/runtime/fundamentals/configuration/#workspaces) (root `deno.json`).
 
