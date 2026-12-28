@@ -1,0 +1,243 @@
+# Build speed and simplicity improvements
+
+Recommendations only; nothing here has been implemented yet.
+
+**Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
+
+All paths below are relative to the repo root. Steps 1 to 5 happen in the new repo, `/home/ben/sword-smith`; the old one is `/home/ben/UsfmTools`.
+
+## Why replace Deno
+
+In October 2026 the Deno team announced they are joining Cloudflare. They will ship monthly bug and security fixes for about a year, then [stop developing the runtime](https://www.heise.de/en/news/Cloudflare-to-discontinue-Deno-runtime-Open-source-community-to-take-over-11487398.html). It stays open source, so others may continue it. The move is worth making, but it is not an emergency.
+
+## Where the time goes
+
+Measured 2026-12-27 on a 4-core Linux machine with warm caches unless noted. These are the current Deno and npm timings, plus one TypeScript 7 comparison. Single runs, except the two frontend type checks (three runs each), so treat them as approximate.
+
+| Step | Time |
+|---|---|
+| **`usfm-controls` tests, run serially as `build.ts` does** | **28.8s** |
+| Same tests plus `usfm-model`, using the root `deno task test` (`--parallel`) | 14.8s |
+| Type checks (cached), `usfm-model` tests, Go vet and Go tests (cached) | under 3s total |
+| App: Vite bundle | 12.6s |
+| App: frontend type check, TypeScript 5.9.3 (not part of any build today) | 2.4–2.6s |
+| Same type check with TypeScript 7.1.2 | 0.34s |
+| App: Go vet, then Go tests (not part of `deno task build` today) | 3.7s + 3.8s |
+| App: Go compile | 90s the first time, 2s or less after |
+
+The app's Go compile was timed with `go build` directly, not through `wails build`, which also does other work such as generating bindings.
+
+## 0. Create the new repo
+
+Start `bencarnes/sword-smith` on GitHub from the `main` branch of `bencarnes/UsfmTools`, keeping every commit and its original ID. This is a separate repo, not a GitHub fork.
+
+`git clone` refuses a folder that already has files in it, and this document is already there. Pull the history into the folder instead:
+
+```bash
+cd /home/ben/sword-smith
+git init -b main
+git pull --tags https://github.com/bencarnes/UsfmTools.git main
+
+# Expect 89 commits, with 563f993 the latest, unless UsfmTools has moved on
+git log --oneline | wc -l
+git log -1 --oneline
+
+git add build_speed_and_simplicity_improvements.md
+git commit -m "Add build speed and simplicity plan"
+
+# Creates the GitHub repo, sets it as origin and pushes main
+gh repo create sword-smith --public --source=. --remote=origin --push
+git push origin --tags
+```
+
+The `git init` and `git pull` commands were tested in a temporary folder. The commit, `gh repo create` and push commands have not been run.
+
+- [ ] Choose public or private. `UsfmTools` is public, so the commands use `--public`; change it to `--private` if you prefer.
+- [ ] Merge anything you still want from other `UsfmTools` branches first. Only `main` and the tags (`v0.9.0`, `v0.9.0_win`) are copied.
+- [ ] Run the commands above, then check the commits and tags on GitHub.
+- [ ] Run `deno task build` in the new folder to confirm it works before changing anything.
+- [ ] Copy `.claude/settings.local.json` from the old folder if you want the same Claude Code permissions. Git ignores it. Claude Code's saved memory is also tied to the old folder path.
+- [ ] Add a note to the `UsfmTools` README pointing to the new repo, then archive the old one on GitHub. Archiving makes it read-only and can be undone.
+
+**What does not come across:** issues, pull requests, the v0.9.0 release page and its downloads. They stay in `UsfmTools`, which is a reason to archive it rather than delete it. Many old commit messages mention pull requests by number, such as `(#76)`. In the new repo, GitHub will link those numbers to the new repo's own pull requests once they exist.
+
+### Make `todo.md` the single planning document
+
+`todo.md` is both the backlog and the history of changes, with more detail than the commit messages give.
+
+Do this once the new repo is on GitHub and before step 1, so later pull requests tick off tasks in one place.
+
+- [ ] Add this document to the top of `todo.md`, under its existing title, `# Build speed and simplicity improvements`. `todo.md` already gives each topic its own `#` heading, so no heading levels need to change.
+- [ ] Keep all existing `todo.md` entries, including finished ones, as history.
+- [ ] Delete `build_speed_and_simplicity_improvements.md`. Its history stays in Git.
+- [ ] Delete the `Plan/` folder. It holds only a 3-line README and has not really been used.
+- [ ] In `AGENTS.md` and `README.md`, remove the mentions of `Plan/` and describe `todo.md` as the backlog and change history. In `AGENTS.md`, also ask for finished items to be ticked off with a short note on what was done and why, as existing entries do.
+
+## 1. Remove Ladle
+
+This is mostly a simplification; Ladle is not what makes the build slow.
+
+- [ ] Delete the 9 `*.stories.tsx` files (634 lines) and `.ladle/` in `packages/usfm-controls/`.
+- [ ] Delete `vite.config.ts`, `tailwind.config.js` and `postcss.config.js` in `packages/usfm-controls/`. The app has its own Vite and Tailwind config.
+- [ ] In `packages/usfm-controls/deno.json`, remove the `ladle` and `ladle:build` tasks and the `@ladle/react`, `vite`, `@vitejs/plugin-react`, `tailwindcss` and `autoprefixer` imports.
+- [ ] Remove the `@lezer/lr` import too, after confirming it is unused (no direct imports were found in `src`).
+- [ ] Regenerate `deno.lock`, if this lands before the Bun migration.
+- [ ] In `build.ts`, remove the `node_modules` cleanup, which exists only for Ladle.
+- [ ] Move `fixture-host.ts` and `sample-bsb-genesis-usfm.ts` into `tests/`, and drop `createFixtureUsfmShellHost` and its options type from the public exports. With the stories gone, only `usfm-shell.test.tsx` uses them.
+- [ ] Update `AGENTS.md`, `README.md` and `packages/usfm-controls/README.md`.
+
+For fast UI feedback, run `wails dev -tags webkit2_41` in `apps/bible-edit/`. It hot-reloads the real app with the real Go engine.
+
+## 2. Replace Deno and npm with Bun
+
+The same UI code is currently set up twice: Deno for checks and tests, npm/Vite for the app. Bun can replace both, so tuning the Deno build first would be throwaway work.
+
+### Trial results
+
+Bun 1.5.0 was run on copies outside the repo, with small stand-ins for Deno's test library and file functions.
+
+| Job | Now | With Bun |
+|---|---|---|
+| All UI tests | About 30s in `deno task build`, 15–17s with `--parallel` | About 11s; 180 of 180 passed in three consecutive runs |
+| Same, without the 200ms waits | Not measured | 6.6s, all passed (one run) |
+| App's Vite bundle | 12.6s | 7.1s, same output filenames and sizes (one run each) |
+| Type check of the real UI source | `deno check` | TypeScript 7 in 0.7s, no errors (one run) |
+
+### Tasks
+
+**Packages**
+
+- [ ] Replace the `deno.json` files, `deno.lock` and `package-lock.json` with `package.json` workspaces and `bun.lock`. Step 3 reduces these to a single `package.json`.
+- [ ] Add `@testing-library/dom` as an explicit dependency.
+- [ ] Use TypeScript 7 for all type checks, with a `tsconfig.json` covering the UI packages.
+
+**Tests**
+
+- [ ] Swap the `@std/testing` and `@std/expect` imports for `bun:test` in all 29 test files and `deno-test-setup.ts`, and rename that file.
+- [ ] Replace `spy` with a small helper or Bun's `mock`. Bun's mock records calls in a different shape, so those assertions would change.
+- [ ] Replace `Deno.readDir` and `Deno.readTextFile` in three `usfm-model` tests with `node:fs/promises`.
+- [ ] Preload `dom-setup.ts` in `bunfig.toml`. Without it, 68 tests fail because Testing Library loads before the DOM exists.
+- [ ] Run tests with `bun test --parallel`, which also isolates each file.
+
+**Build**
+
+- [ ] Port `build.ts` and `apps/bible-edit/build.ts` to Bun, and replace the `deno task` commands with package scripts.
+- [ ] Run the UI tests, type checks and Go checks in parallel.
+- [ ] Cover the app as well. The build currently skips the BibleEdit frontend type check and its Go vet and tests.
+- [ ] Point the install, build and dev commands in `wails.json` at Bun. Run Vite with `bun --bun` so it does not need Node.
+- [ ] Replace `deno lint`, since Bun has no linter. Biome and Oxlint are candidates; neither has been tried here.
+- [ ] Update `AGENTS.md` and the READMEs.
+
+Keep Vite for bundling. Wails' dev mode and the Tailwind setup already work with it, and Bun's own bundler would add risk for little gain.
+
+### Check during the migration
+
+- [ ] **An extra error message.** Bun logs a CodeMirror "Calls to EditorView.update are not allowed while an update is in progress" error twice per run, although every test passes. Deno's output does not show it. The trace points to happy-dom's simulated text selection, but the trial also resolved fresh package versions, so find the cause before dismissing it.
+- [ ] **The full app.** `wails build` and `wails dev` have not been tried with Bun.
+- [ ] **Other platforms.** The trial ran only on Linux, not Windows or macOS.
+- [ ] **Editor support for TypeScript 7,** and any tool that uses TypeScript's JavaScript API.
+
+### Why TypeScript 7
+
+Bun runs TypeScript without checking it, so a separate type checker is still needed. TypeScript 7 is the compiler rewritten in Go, and is now the regular `typescript` package on npm; the frontend's lockfile has 5.9.3. It checked the frontend in 0.34s instead of 2.4–2.6s, so covering the app costs almost nothing.
+
+## 3. Rearrange the folders
+
+The app folder is called `app/` rather than `sword-smith/`, so its name does not repeat the repo's. Renaming the app itself is step 4.
+
+There is one app and one UI codebase, so the `apps/` and `packages/` folders add nesting without separating anything.
+
+```text
+app/                Wails app and Go backend (was apps/bible-edit/)
+  frontend/         all UI code, in one package
+    src/app/        app startup and Wails wiring (was apps/bible-edit/frontend/src/)
+    src/components/ and src/language-service/  (was packages/usfm-controls/src/)
+    src/model/      (was packages/usfm-model/src/)
+    tests/          tests from both packages
+    wailsjs/        generated Wails bindings
+usfm-parser-go/     unchanged
+bibles/             unchanged
+```
+
+The app already has a `frontend/` folder, mostly startup and Wails wiring. `usfm-controls` and `usfm-model` merge into it. This is where Wails looks by default, so its frontend, bindings and embed settings stay as they are.
+
+**Move the code**
+
+- [ ] Move `apps/bible-edit/` to `app/`, including its `frontend/` folder.
+- [ ] Merge `usfm-controls` and `usfm-model` into `app/frontend/`, with one `package.json`, `tsconfig.json`, Vite config and Tailwind config.
+- [ ] Replace the `@usfm-tools/controls` and `@usfm-tools/model` imports with relative ones, then delete the matching Vite aliases.
+- [ ] Delete the hand-maintained 168-line type file, `usfm-controls.d.ts`. The UI source passes TypeScript 7 on its own, but has not been checked under the app's stricter settings.
+- [ ] Remove package exports that nothing uses any more.
+- [ ] Delete the empty `apps/` and `packages/` folders.
+
+**Update the paths**
+
+- [ ] In `app/go.mod`, change the `replace` path to `../usfm-parser-go`.
+- [ ] The build scripts, the stylesheet import in `main.tsx`, the root `.gitignore` and Tailwind's content paths.
+- [ ] `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`.
+
+The Bible corpus paths in the tests should not need changing: `app/frontend/tests/` is as deep as `packages/usfm-model/tests/`, and the Go module does not move.
+
+**Check**
+
+- [ ] All tests and type checks pass, and both `wails build` and `wails dev` work. The new layout has not been tried.
+- [ ] The build creates `app/frontend/dist` before running Go checks on the app. It is git-ignored, and Go fails to compile when an embedded folder is missing. This is already true today.
+
+Use `git mv` and keep behaviour changes out of this PR, so Git tracks the moves and the diff stays easy to review. Merge or close other open branches first, since moving this many files will cause conflicts.
+
+**Trade-off:** a single package no longer enforces the boundary between the reusable controls and the app. If the controls should be published separately one day, keep `src/components/` from importing `src/app/`.
+
+## 4. Rename the app to SwordSmith
+
+Use `SwordSmith` where users see the name and in the file names that use `BibleEdit` today. Use `sword-smith` for packages and commands. The app folder stays `app/`.
+
+**App name**
+
+- [ ] Window title in `main.go` and page title in `frontend/index.html`: `SwordSmith`.
+- [ ] `wails.json`: `name` to `sword-smith` and `outputfilename` to `SwordSmith`.
+- [ ] The app's build script: the binary names it reports (`SwordSmith`, `SwordSmith.exe`, `SwordSmith.app`).
+
+**Code names**
+
+- [ ] `go.mod`: module path to `github.com/usfm-tools/sword-smith`, plus the two imports in `app.go`.
+- [ ] `frontend/package.json`: `name` to `sword-smith-frontend`, then update the lockfile.
+- [ ] The `build:bible-edit` command, or its replacement after the Bun move: `build:sword-smith`.
+- [ ] Mentions in code comments, `AGENTS.md`, `UITerminology.md` and the READMEs, including the one in `usfm-parser-go/`. Leave completed entries in `todo.md` as history.
+
+- [ ] Mentions of `UsfmTools` as the repo name: `README.md`, `AGENTS.md`, the root build script's output and the author in `wails.json`.
+
+**Saved user data**
+
+The app stores its current folder, recent folders and theme in `BibleEdit/BibleEdit_Session.json` under the user's config folder (`~/.config` on Linux). Renaming the path without a migration would make the app start as if newly installed.
+
+- [ ] Change the path to `SwordSmith/SwordSmith_Session.json`: the folder name in `app.go`, and `SessionFileName` in `internal/files/access.go` with its tests.
+- [ ] On startup, if the new file is missing and the old one exists, copy the old one to the new path. Leave the old file in place, so an older build still works.
+- [ ] The file-access rules allow only the exact session file name, so let the migration read the old name without allowing it generally.
+- [ ] Test three cases: only the old file exists, both exist (the new one wins), and neither exists.
+
+**Check**
+
+- [ ] `git grep -niE "bible-?edit"` finds only the migration code, its tests, and this plan and past entries in `todo.md`.
+- [ ] The app starts with its previous folder, recent folders and theme.
+- [ ] Old `BibleEdit` binaries in the git-ignored `build/bin/` are removed, so they are not run by mistake.
+
+The `usfm-parser-go` module keeps its name.
+
+## 5. Remove the test waits and leftovers
+
+- [ ] **Remove the fixed 200ms wait after each test.** The shared test setup (`deno-test-setup.ts` today) applies it to 48 tests across 6 files, about 9.6s of sleeping in total, and 25 of those tests are in `UsfmShell`. All tests passed without it in one Bun run, but clean up the pending timers properly rather than just deleting it, or tests may become flaky.
+- [ ] **Remove the `.sh` wrappers** if the package scripts make them redundant.
+
+## Leave alone
+
+The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
+
+## Suggested sequence
+
+Create the new repo, merge this document into `todo.md` and delete `Plan/` first (step 0). Then open these pull requests there, each one ticking off its tasks in `todo.md` with a short note on what was done:
+
+1. PR 1: remove Ladle, so there is less to migrate.
+2. PR 2: replace Deno and npm with Bun and TypeScript 7, running the checks in parallel from the start.
+3. PR 3: rearrange the folders into `app/`, with all the UI code in `app/frontend/`. Doing this after the Bun move means one toolchain to reconnect instead of two.
+4. PR 4: rename the app to SwordSmith, including the move of saved user data.
+5. PR 5: remove the 200ms waits and the leftover wrappers.
