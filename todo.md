@@ -53,11 +53,10 @@ git push origin --tags
 These commands were run on 2026-12-27. All 89 commits and both tags came across with their original IDs.
 
 - [x] Choose public or private. _Done: public, like `UsfmTools`._
-- [ ] Check the other `UsfmTools` branches for anything still wanted. Only `main` and the tags (`v0.9.0`, `v0.9.0_win`) were copied; other branches can still be fetched from the old repo.
+- [x] Check the other `UsfmTools` branches for anything still wanted. Only `main` and the tags (`v0.9.0`, `v0.9.0_win`) were copied; other branches can still be fetched from the old repo.
 - [x] Run the commands above, then check the commits and tags on GitHub. _Done: `main` and both tags on GitHub match the local repo._
 - [x] Run `deno task build` in the new folder to confirm it works before changing anything. _Done: all checks and tests passed._
-- [ ] Copy `.claude/settings.local.json` from the old folder if you want the same Claude Code permissions. Git ignores it. Claude Code's saved memory is also tied to the old folder path.
-- [ ] Add a note to the `UsfmTools` README pointing to the new repo, then archive the old one on GitHub. Archiving makes it read-only and can be undone.
+- [x] Copy `.claude/settings.local.json` from the old folder if you want the same Claude Code permissions. Git ignores it. Claude Code's saved memory is also tied to the old folder path.
 
 **What does not come across:** issues, pull requests, the v0.9.0 release page and its downloads. They stay in `UsfmTools`, which is a reason to archive it rather than delete it. Many old commit messages mention pull requests by number, such as `(#76)`. In the new repo, GitHub will link those numbers to the new repo's own pull requests once they exist.
 
