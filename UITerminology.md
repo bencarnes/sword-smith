@@ -35,7 +35,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | **Sidebar panel** | The 16rem-wide area next to the activity bar that shows the Files panel or the Search panel. Hidden when the sidebar is collapsed. | test id `usfm-shell-sidebar-panel` |
 | **Bottom bar** | The strip under the workspace (not under the sidebar) holding icon tabs (currently only **Errors**, with a red count badge) and the **bottom bar toggle** on the right. | test id `usfm-shell-bottom-bar` |
 | **Bottom panel** | The area under the bottom bar tabs that shows the selected bottom tab (the Errors panel). Hidden when the bottom bar is collapsed. | test id `usfm-shell-bottom-panel` |
-| **Dialog** | A box that appears on top of the shell and must be answered before doing anything else. Examples: unsaved changes, save failed. | `usfm-shell/*-dialog.tsx` |
+| **Dialog** | A box that appears on top of the shell and must be answered before doing anything else. Examples: unsaved changes, file not saved, file not opened. | `usfm-shell/*-dialog.tsx` |
 | **Drag ghost** | Floating file-name label that follows the pointer while dragging a file from the file list into a tab group. | `fileGhostRef` in `UsfmShell` |
 
 ## Sidebar panels

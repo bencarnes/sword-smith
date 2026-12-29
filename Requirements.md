@@ -84,6 +84,8 @@ A **standard book** is one whose book code is in the official USFM list. The lis
 
 **5.6** The user must be able to close one tab, all the other tabs, or all of them.
 
+**5.7** If a file cannot be opened without damaging its text, or cannot be read at all, the app must not open it, and must give the reason.
+
 ## 6. Working side by side
 
 **6.1** The user must be able to divide the workspace into up to four [tab groups](UITerminology.md#workspace-editing-area), in up to two rows and two columns. Each group has its own tabs.
@@ -193,6 +195,8 @@ The **active file** is the file whose tab is showing in the active tab group.
 **13.5** The search must include changes that have not been saved yet.
 
 **13.6** The app may limit the number of results, so that a very common word does not slow it down.
+
+**13.7** The search must name any files it could not read.
 
 ## 14. Showing mistakes
 

@@ -508,6 +508,30 @@ describe("UsfmShell", () => {
     }
   });
 
+  it("explains why a file cannot be opened, and skips it when searching", async () => {
+    const host = makeHost([
+      { id: "f://a", name: "A.usfm", usfm: "\\id GEN\n\\c 1\n\\p\n\\v 1 light" },
+      { id: "f://b", name: "B.usfm", usfm: "\\id EXO\n\\c 1\n\\p\n\\v 1 light" },
+    ]);
+    const readFile = host.readFile;
+    host.readFilePickerHeader = async () => "\\id GEN";
+    host.readFile = async (id) => (id === "f://a" ? Promise.reject("the file is not UTF-8 text") : readFile(id));
+    render(<UsfmShell host={host} />);
+
+    fireEvent.click(await screen.findByTestId("usfm-shell-file-A.usfm"));
+    const dialog = await screen.findByTestId("file-error-dialog");
+    expect(dialog.textContent).toContain("A.usfm could not be opened");
+    expect(dialog.textContent).toContain("not UTF-8 text");
+    expect(screen.queryByRole("tab", { name: /A\.usfm/i })).toBeNull();
+    fireEvent.click(screen.getByTestId("file-error-close"));
+
+    fireEvent.click(screen.getByTestId("usfm-shell-sidebar-tab-search"));
+    fireEvent.change(screen.getByLabelText("Search query"), { target: { value: "light" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect((await screen.findByTestId("usfm-shell-search-result-0")).textContent).toContain("B.usfm");
+    expect(screen.getByTestId("usfm-shell-search-unreadable").textContent).toContain("A.usfm");
+  });
+
   describe("when a file cannot be saved", () => {
     /** Open A.usfm and edit it. While `failure.reason` is set, writing the file fails. */
     async function openEditedFile(failure: { reason: string | null }) {
@@ -538,14 +562,14 @@ describe("UsfmShell", () => {
       const { view, written, shell } = await openEditedFile(failure);
 
       fireEvent.click(screen.getByRole("button", { name: /^save/i }));
-      const dialog = await screen.findByTestId("save-failed-dialog");
+      const dialog = await screen.findByTestId("file-error-dialog");
       expect(dialog.textContent).toContain("A.usfm could not be saved");
       expect(dialog.textContent).toContain("permission denied");
       expect(shell.hasUnsavedChanges()).toBe(true);
       expect(view.state.doc.toString()).toEndWith(" more");
 
-      fireEvent.click(screen.getByTestId("save-failed-close"));
-      expect(screen.queryByTestId("save-failed-dialog")).toBeNull();
+      fireEvent.click(screen.getByTestId("file-error-close"));
+      expect(screen.queryByTestId("file-error-dialog")).toBeNull();
 
       failure.reason = null;
       fireEvent.click(screen.getByRole("button", { name: /^save/i }));

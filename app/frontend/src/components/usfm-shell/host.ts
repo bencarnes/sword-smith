@@ -38,6 +38,7 @@ export interface UsfmShellHost extends SettingsHost {
   /**
    * Return the USFM content for a file (or `null` if the file no longer exists).
    * Called when the user opens a file and when global search needs the body.
+   * Reject when the file cannot be read as text: the shell shows the reason and does not open it.
    */
   readFile(fileId: string): Promise<string | null>;
   /**

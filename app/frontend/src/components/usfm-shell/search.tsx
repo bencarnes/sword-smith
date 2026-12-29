@@ -53,6 +53,8 @@ function buildSnippet(content: string, from: number, to: number): string {
 export function FileSearch({ files, readFile, onSelectResult, loadingFiles }: FileSearchProps) {
   const [state, setState] = useState<SearchState>({ query: "", matchCase: false, wholeWord: false, regex: false });
   const [results, setResults] = useState<readonly SearchMatch[]>([]);
+  /** Names of files the last search had to skip because they could not be read. */
+  const [unreadable, setUnreadable] = useState<readonly string[]>([]);
   const [searching, setSearching] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const headingId = useId();
@@ -64,6 +66,7 @@ export function FileSearch({ files, readFile, onSelectResult, loadingFiles }: Fi
   const compiled = useMemo(() => buildRegex(state), [state]);
 
   const runSearch = useCallback(async () => {
+    setUnreadable([]);
     if (!state.query) {
       setResults([]);
       setInvalid(false);
@@ -77,9 +80,16 @@ export function FileSearch({ files, readFile, onSelectResult, loadingFiles }: Fi
     setInvalid(false);
     setSearching(true);
     const found: SearchMatch[] = [];
+    const skipped: string[] = [];
     try {
       for (const entry of files) {
-        const raw = await readFile(entry.id);
+        let raw: string | null;
+        try {
+          raw = await readFile(entry.id);
+        } catch {
+          skipped.push(entry.name);
+          continue;
+        }
         if (raw == null) continue;
         // Match offsets must be in the editor's LF offset space.
         const content = normalizeLineEndings(raw);
@@ -105,6 +115,7 @@ export function FileSearch({ files, readFile, onSelectResult, loadingFiles }: Fi
         if (found.length >= 500) break;
       }
       setResults(found);
+      setUnreadable(skipped);
     } finally {
       setSearching(false);
     }
@@ -154,6 +165,14 @@ export function FileSearch({ files, readFile, onSelectResult, loadingFiles }: Fi
         {invalid ? <div className="text-xs text-red-600 dark:text-red-400">Invalid regular expression</div> : null}
       </form>
       <div className="min-h-0 flex-1 overflow-auto">
+        {unreadable.length > 0 ? (
+          <div
+            className="px-3 py-2 text-xs text-red-700 dark:text-red-400"
+            data-testid="usfm-shell-search-unreadable"
+          >
+            Could not search: {unreadable.join(", ")}
+          </div>
+        ) : null}
         {searching ? (
           <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">Searching…</div>
         ) : results.length === 0 ? (

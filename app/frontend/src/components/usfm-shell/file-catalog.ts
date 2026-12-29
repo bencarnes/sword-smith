@@ -22,7 +22,7 @@ async function readPickerHeaderUsfm(
   if (host.readFilePickerHeader) {
     return (await host.readFilePickerHeader(fileId)) ?? "";
   }
-  const full = await host.readFile(fileId);
+  const full = await host.readFile(fileId).catch(() => null);
   if (full == null) return "";
   return scanUsfmPickerHeaderFromText(full).headerUsfm;
 }

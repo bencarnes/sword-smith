@@ -2,14 +2,21 @@ package files
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var chapterLinePattern = regexp.MustCompile(`^\s*\\c(\s|$)`)
+
+// ErrNotUTF8 is returned for USFM files that are not UTF-8 text. Their text cannot
+// be passed to the frontend intact: the bytes that are not UTF-8 would be replaced,
+// and saving would then write the replacements to the file.
+var ErrNotUTF8 = errors.New("the file is not UTF-8 text; use another editor to convert it to UTF-8 first")
 
 // Service performs allowlisted file reads and writes.
 type Service struct{}
@@ -18,11 +25,19 @@ func NewService() *Service {
 	return &Service{}
 }
 
+// Read returns the content of an allowlisted file. USFM files must be UTF-8.
 func (s *Service) Read(path string) ([]byte, error) {
 	if !AllowedForRead(path) {
 		return nil, fmt.Errorf("%w: %s", ErrAccessDenied, path)
 	}
-	return os.ReadFile(path)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if IsUsfmPath(path) && !utf8.Valid(raw) {
+		return nil, ErrNotUTF8
+	}
+	return raw, nil
 }
 
 // ReadPickerHeader reads a USFM file line by line until the first \c chapter marker,

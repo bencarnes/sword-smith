@@ -33,7 +33,7 @@ import {
   type UsfmWorkspaceModel,
   type WorkspaceGridDimension,
 } from "../usfm-workspace/workspace-model.js";
-import { SaveFailedDialog } from "./save-failed-dialog.js";
+import { FileErrorDialog } from "./file-error-dialog.js";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog.js";
 import { SettingsProvider } from "../settings-pane/settings-context.js";
 import { FileBrowser } from "./file-browser.js";
@@ -172,8 +172,9 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     readonly pending: PendingClose;
     readonly saveError?: string;
   } | null>(null);
-  const [saveFailure, setSaveFailure] = useState<{
-    readonly fileName: string;
+  const [fileError, setFileError] = useState<{
+    readonly title: string;
+    readonly message: string;
     readonly reason: string;
   } | null>(null);
   const closeChoiceRef = useRef<((choice: UnsavedCloseChoice) => void) | null>(null);
@@ -219,7 +220,11 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     (tabId: string, value: string) => {
       saveTabById(tabId, value).catch((error: unknown) => {
         const fileName = modelRef.current.tabsById[tabId]?.fileName ?? "The file";
-        setSaveFailure({ fileName, reason: errorText(error) });
+        setFileError({
+          title: "File not saved",
+          message: `${fileName} could not be saved. Your changes are still in the open tab.`,
+          reason: errorText(error),
+        });
       });
     },
     [saveTabById],
@@ -494,7 +499,17 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         savedValue = openElsewhere.savedValue;
         dirty = openElsewhere.dirty;
       } else {
-        const raw = await host.readFile(entry.id);
+        let raw: string | null;
+        try {
+          raw = await host.readFile(entry.id);
+        } catch (error) {
+          setFileError({
+            title: "File not opened",
+            message: `${entry.name} could not be opened.`,
+            reason: errorText(error),
+          });
+          return;
+        }
         if (raw == null) return;
         // The editor holds LF text; keep the tab value in the same offset
         // space so selection requests and scroll sync line up with it.
@@ -873,11 +888,12 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
           }}
         />
       ) : null}
-      {saveFailure ? (
-        <SaveFailedDialog
-          fileName={saveFailure.fileName}
-          reason={saveFailure.reason}
-          onClose={() => setSaveFailure(null)}
+      {fileError ? (
+        <FileErrorDialog
+          title={fileError.title}
+          message={fileError.message}
+          reason={fileError.reason}
+          onClose={() => setFileError(null)}
         />
       ) : null}
       </div>

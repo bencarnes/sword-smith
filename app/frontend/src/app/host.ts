@@ -55,11 +55,7 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
       return ListUsfmFiles(info.folderPath);
     },
     async readFile(fileId: string) {
-      try {
-        return await ReadFile(fileId);
-      } catch {
-        return null;
-      }
+      return ReadFile(fileId);
     },
     async readFilePickerHeader(fileId: string) {
       try {

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,5 +57,37 @@ func TestServiceReadWriteAllowlist(t *testing.T) {
 
 	if _, err := os.Stat(usfmPath); err != nil {
 		t.Fatalf("usfm file missing: %v", err)
+	}
+}
+
+func TestServiceReadRequiresUTF8(t *testing.T) {
+	dir := t.TempDir()
+	svc := NewService()
+
+	tests := []struct {
+		name    string
+		content string
+		wantErr error
+	}{
+		{"ascii", "\\id GEN", nil},
+		{"utf8", "\\id GEN Génesis 创世记", nil},
+		{"utf8-bom", "\xef\xbb\xbf\\id GEN Génesis", nil},
+		{"windows-1252", "\\id GEN G\xe9nesis", ErrNotUTF8},
+		{"utf16", "\xff\xfe\\\x00i\x00d\x00", ErrNotUTF8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(dir, tt.name+".usfm")
+			if err := os.WriteFile(path, []byte(tt.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			raw, err := svc.Read(path)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("err = %v, want %v", err, tt.wantErr)
+			}
+			if tt.wantErr == nil && string(raw) != tt.content {
+				t.Fatalf("content changed: %q", raw)
+			}
+		})
 	}
 }

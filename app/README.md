@@ -11,7 +11,7 @@ All file access from the frontend goes through Go methods on `App` (`ReadFile`, 
 | USFM | Extension `.usfm` or `.sfm` (case-insensitive), any directory | `/projects/bible/GEN.usfm` |
 | Session | Exact basename `SwordSmith_Session.json`, any directory | `~/.config/SwordSmith/SwordSmith_Session.json` |
 
-Everything else is rejected with `access denied`. There is no path-prefix restriction — only the filename/extension rules above.
+Everything else is rejected with `access denied`. USFM files must also be UTF-8: Go would replace any other bytes when sending the text to the UI, and saving would then damage the file. There is no path-prefix restriction — only the filename/extension rules above.
 
 The session file stores the current USFM folder, recent folders, and UI settings (theme). By default it is written to `$XDG_CONFIG_HOME/SwordSmith/SwordSmith_Session.json` (or the platform equivalent).
 
