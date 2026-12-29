@@ -81,7 +81,3 @@ Run these from `app/frontend/`:
 To run the app, see the [app README](../README.md).
 
 Component tests import `./testing-react.ts`, which registers a simulated DOM (happy-dom) before Testing Library loads, and call `registerDomTestHooks()` to unmount components after each test. To test highlighting or diagnostics, use the client in `tests/fake-language-client.ts`.
-
-## License
-
-MIT

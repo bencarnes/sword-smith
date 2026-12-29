@@ -84,3 +84,7 @@ bun app/build.ts   # bun install + vite build + wails build (from repo root)
 ## Contributing
 
 See [`AGENTS.md`](AGENTS.md) for tooling notes used in automated environments, [`UITerminology.md`](UITerminology.md) for the names of the parts of the UI, and [`usfm-parser-go/README.md`](usfm-parser-go/README.md) for the engine architecture and protocol.
+
+## License
+
+[MIT](LICENSE). The Bible text in `bibles/bsb/` is in the public domain; see its [attribution](bibles/bsb/ATTRIBUTION.md).
