@@ -1,0 +1,225 @@
+# SwordSmith Requirements
+
+This document lists what SwordSmith must do. It describes the app as it works today.
+
+It starts with the requirements for the whole app, then covers each part in turn. Each section builds on the ones before it.
+
+Every requirement has a number, such as 3.2, so it can be referred to.
+
+New terms are in **bold** where they are explained. Names for parts of the window link to [UITerminology.md](UITerminology.md), which describes them and shows where they are.
+
+## 1. The whole app
+
+**USFM** (Unified Standard Format Markers) is a way of writing Bible text in plain text files.
+
+A **marker** is a short code in a USFM file that says what the text around it is. Every marker starts with a backslash. For example, `\p` starts a paragraph and `\v 1` marks the start of verse 1.
+
+A **USFM file** is a file whose name ends in `.usfm` or `.sfm`.
+
+**1.1** The app must let the user read and edit USFM files.
+
+**1.2** The app must run as a desktop app on Windows, macOS and Linux.
+
+**1.3** The app must work without an internet connection.
+
+**1.4** The app must work on the user's files where they already are, with no import or export.
+
+**1.5** The app must change a file only when the user saves it.
+
+**1.6** The app must ask the user before closing anything that has unsaved changes.
+
+**1.7** The app must show both the USFM text and how that text looks to a reader.
+
+**1.8** The app must point out mistakes in the USFM, but must not stop the user from editing or saving because of them.
+
+**1.9** The app must stay quick to type in, even with the longest books of the Bible.
+
+**1.10** The app must open and change only USFM files and the file that holds its own settings.
+
+## 2. The window
+
+**2.1** The window must have three main parts: the [sidebar](UITerminology.md#shell-whole-window) for finding files, the [workspace](UITerminology.md#workspace-editing-area) for working on them, and the [bottom bar](UITerminology.md#shell-whole-window) for problems found in them.
+
+**2.2** The user must be able to collapse the sidebar and the bottom bar to give the workspace more room.
+
+## 3. Choosing a folder
+
+**3.1** The user must be able to choose a folder of USFM files to work in.
+
+**3.2** The sidebar must show the name of the current folder, in the [folder selector](UITerminology.md#sidebar-panels).
+
+**3.3** The folder selector must list the folders used before, with the most recent first, so the user can return to one.
+
+**3.4** Changing to another folder must not close files that are already open.
+
+## 4. The list of files
+
+Each USFM file normally holds one book of the Bible.
+
+A **book code** is the short name that a file gives for its book, using the `\id` marker. For example, `\id GEN` means Genesis.
+
+A **standard book** is one whose book code is in the official USFM list. The list also covers books outside the Old and New Testaments, and extra material such as a glossary.
+
+**4.1** The sidebar must show the USFM files in the current folder, in the [file list](UITerminology.md#sidebar-panels). Files in folders inside it are not included.
+
+**4.2** The file list must show each file by its file name.
+
+**4.3** The file list must be split into four groups, in this order: Old Testament, New Testament, other standard books, and all other files.
+
+**4.4** Standard books must be in the official USFM order, whatever their files are called.
+
+**4.5** A file with text but no book code, or with an unknown one, must still be listed, in the last group.
+
+## 5. Opening files in tabs
+
+**5.1** Clicking a file in the file list must open it in a [tab](UITerminology.md#workspace-editing-area) in the workspace.
+
+**5.2** The user must be able to have many files open at once and switch between their tabs.
+
+**5.3** Clicking a file that is already open must switch to its tab instead of opening it again.
+
+**5.4** The user must be able to change the order of the tabs by dragging them.
+
+**5.5** When there are too many tabs to see, the user must be able to pick one from a [list of all the tabs](UITerminology.md#workspace-editing-area).
+
+**5.6** The user must be able to close one tab, all the other tabs, or all of them.
+
+## 6. Working side by side
+
+**6.1** The user must be able to divide the workspace into up to four [tab groups](UITerminology.md#workspace-editing-area), in up to two rows and two columns. Each group has its own tabs.
+
+**6.2** The user must be able to change the size of the tab groups by dragging the space between them.
+
+**6.3** Reducing the number of tab groups must move their tabs into the groups that remain, not close them.
+
+**6.4** One tab group must be the [active tab group](UITerminology.md#workspace-editing-area), which is the one the user last clicked in. Files clicked in the file list must open there.
+
+**6.5** The user must be able to drag a file from the file list into any tab group.
+
+**6.6** The user must be able to drag a tab from one tab group to another.
+
+**6.7** The user must be able to have the same file open in more than one tab group, but only once in each.
+
+**6.8** When a file is open in more than one tab group, a change made in one must appear in the others at once.
+
+The **active file** is the file whose tab is showing in the active tab group.
+
+**6.9** The file list must highlight the active file.
+
+## 7. Ways to view a file
+
+**7.1** Each open file must have an [editor](UITerminology.md#editor-and-preview), which shows the USFM text and lets the user change it.
+
+**7.2** Each open file must have a [preview](UITerminology.md#editor-and-preview), which shows how the text looks to a reader. The preview cannot be edited.
+
+**7.3** The user must be able to choose between the editor alone, the preview alone, or both side by side.
+
+**7.4** A file must open with both side by side.
+
+**7.5** When both are showing, the user must be able to drag the divider between them to change their widths.
+
+## 8. Editing
+
+**8.1** The editor must show line numbers.
+
+**8.2** The editor must show markers, chapter numbers and verse numbers in different colors from the rest of the text.
+
+**8.3** The user must be able to undo and redo changes.
+
+**8.4** When the user starts typing a marker, the editor must suggest markers that match, with a short description of each.
+
+**8.5** When the user types a book code after `\id`, the editor must suggest book codes that match.
+
+**8.6** The user must be able to choose whether long lines wrap. They must wrap unless the user turns this off.
+
+## 9. The preview
+
+**9.1** The preview must show headings, paragraphs, poetry, tables, chapter numbers and verse numbers, each with a suitable layout.
+
+**9.2** The preview must show where each footnote and cross-reference is, but not its text.
+
+**9.3** The preview must update by itself shortly after the user stops typing.
+
+**9.4** The user must be able to show each verse on its own line. This ignores the breaks between paragraphs and lines of poetry.
+
+**9.5** If part of a file has mistakes, or uses something the preview does not support, the preview must still show the rest.
+
+## 10. Moving around in a file
+
+**10.1** The app must show which chapter the user is looking at, in the [chapter navigator](UITerminology.md#file-pane-a-usfm-file-tabs-content).
+
+**10.2** The user must be able to go to the next chapter, the previous chapter, or any chapter picked from a list.
+
+**10.3** The list must show the chapters as they are written in the file, in the same order.
+
+**10.4** When the editor and the preview are side by side, scrolling one must scroll the other to about the same place.
+
+**10.5** The user must be able to turn off this shared scrolling.
+
+## 11. Saving
+
+**11.1** The user must be able to save a file with a button or a keyboard shortcut.
+
+**11.2** A tab must show clearly when its file has unsaved changes.
+
+**11.3** When the user closes a tab with unsaved changes, the app must offer three choices: save them, discard them, or cancel and keep the tab open.
+
+**11.4** When the user closes the app, it must offer the same choices for each file with unsaved changes. Canceling must keep the app open.
+
+## 12. Finding text in one file
+
+**12.1** The user must be able to find text in the open file, using the [find bar](UITerminology.md#editor-and-preview), and move between the matches.
+
+**12.2** The user must be able to replace one match or all of them.
+
+**12.3** The user must be able to limit matches to the same upper and lower case, or to whole words.
+
+**12.4** The user must be able to search with a **search pattern**, which describes the kind of text to find instead of the exact text. For example, the pattern `[0-9]+` finds any whole number. These patterns are also called regular expressions.
+
+## 13. Searching the whole folder
+
+**13.1** The user must be able to search all the USFM files in the current folder at once, using the [search panel](UITerminology.md#sidebar-panels).
+
+**13.2** This search must offer the same choices as finding text in one file: upper and lower case, whole words and search patterns.
+
+**13.3** Each result must show the file, the position in the file and the line of text it is in.
+
+**13.4** Clicking a result must open the file and select the matching text.
+
+**13.5** The search must include changes that have not been saved yet.
+
+**13.6** The app may limit the number of results, so that a very common word does not slow it down.
+
+## 14. Showing mistakes
+
+Some markers come in pairs, with an **end marker** that closes what the first one started. For example, `\nd` starts a name of God and `\nd*` ends it.
+
+**14.1** The app must check each open file for mistakes in its USFM, and check it again by itself whenever it is edited.
+
+**14.2** The mistakes found must include markers that are not part of USFM, and end markers with nothing to close.
+
+**14.3** The editor must underline each mistake where it occurs.
+
+**14.4** The [errors panel](UITerminology.md#bottom-panel-contents) must list the mistakes in the active file, each with its position and a short explanation.
+
+**14.5** The bottom bar must show how many mistakes the active file has, even when it is collapsed.
+
+**14.6** Clicking a mistake in the errors panel must move to it in the editor. If only the preview is showing, the editor must appear as well.
+
+## 15. Settings
+
+**15.1** The user must be able to open a [settings page](UITerminology.md#settings), which appears in a tab like a file does.
+
+**15.2** The user must be able to choose light colors, dark colors, or whichever the computer is set to use.
+
+**15.3** Until the user chooses, the app must use the computer's setting.
+
+**15.4** A change to a setting must take effect at once.
+
+## 16. Remembering between uses
+
+**16.1** When the app starts, it must open the folder that was in use last time.
+
+**16.2** The app must remember the list of recent folders and the user's settings.
+
+**16.3** The app used to be called BibleEdit. The first time SwordSmith starts, it must bring over the folders and settings saved under the old name.

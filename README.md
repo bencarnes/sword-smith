@@ -85,7 +85,7 @@ GitHub Actions runs both build scripts on Windows and macOS for every push to `m
 
 ## Contributing
 
-See [`AGENTS.md`](AGENTS.md) for tooling notes used in automated environments, [`UITerminology.md`](UITerminology.md) for the names of the parts of the UI, and [`usfm-parser-go/README.md`](usfm-parser-go/README.md) for the engine architecture and protocol.
+See [`Requirements.md`](Requirements.md) for what the app must do, [`AGENTS.md`](AGENTS.md) for tooling notes used in automated environments, [`UITerminology.md`](UITerminology.md) for the names of the parts of the UI, and [`usfm-parser-go/README.md`](usfm-parser-go/README.md) for the engine architecture and protocol.
 
 ## License
 
