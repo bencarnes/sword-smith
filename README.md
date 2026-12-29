@@ -81,6 +81,8 @@ Desktop app:
 bun app/build.ts   # bun install + vite build + wails build (from repo root)
 ```
 
+GitHub Actions runs both build scripts on Windows and macOS for every push to `main` and every pull request (`.github/workflows/build.yml`). Each run offers the built apps for download, for 14 days.
+
 ## Contributing
 
 See [`AGENTS.md`](AGENTS.md) for tooling notes used in automated environments, [`UITerminology.md`](UITerminology.md) for the names of the parts of the UI, and [`usfm-parser-go/README.md`](usfm-parser-go/README.md) for the engine architecture and protocol.

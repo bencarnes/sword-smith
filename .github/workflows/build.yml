@@ -1,0 +1,72 @@
+# Tests everything and builds the desktop app on Windows and macOS.
+# To try a build by hand, download it from the "Artifacts" section of a run.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      # Let one platform finish when the other fails.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Actions are pinned to commits, because tags can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.5.0"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.24.x"
+          cache-dependency-path: app/go.sum
+
+      - name: Check and test everything
+        run: bun build.ts
+
+      - name: Install the Wails CLI (same version as in go.mod)
+        working-directory: app
+        run: go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+
+      - name: Build the desktop app
+        run: bun app/build.ts
+
+      # Uploads drop the "executable" flag, so the macOS app has to be zipped first.
+      - name: Zip the macOS app
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent app/build/bin/SwordSmith.app app/build/bin/SwordSmith-macos.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SwordSmith-${{ matrix.name }}
+          path: |
+            app/build/bin/SwordSmith.exe
+            app/build/bin/SwordSmith-macos.zip
+          if-no-files-found: error
+          retention-days: 14

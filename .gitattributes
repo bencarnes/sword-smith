@@ -1,0 +1,3 @@
+# Keep LF on every platform. Git on Windows may otherwise convert files to
+# CRLF, which shifts the text positions that the tests check.
+* text=auto eol=lf
