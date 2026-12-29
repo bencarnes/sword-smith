@@ -81,7 +81,20 @@ Desktop app:
 bun app/build.ts   # bun install + vite build + wails build (from repo root)
 ```
 
-GitHub Actions runs both build scripts on Windows and macOS for every push to `main` and every pull request (`.github/workflows/build.yml`). Each run offers the built apps for download, for 14 days.
+GitHub Actions runs both build scripts on Windows, macOS and Linux for every push to `main` and every pull request (`.github/workflows/build.yml`). Each run offers the built apps for download, for 14 days.
+
+## Releasing
+
+Push a version tag:
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+GitHub Actions then tests and builds the app from that tag, and drafts a release with the Windows, macOS and Linux apps and a list of the changes (`.github/workflows/release.yml`). Check the draft on the repository's Releases page, edit the notes if needed, and publish it. A tag with a suffix, such as `v1.2.0-beta`, becomes a pre-release.
+
+The apps are not signed yet, so Windows and macOS warn people who download them. The Linux app needs WebKitGTK 4.1.
 
 ## Contributing
 

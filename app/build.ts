@@ -1,6 +1,7 @@
 // Build SwordSmith (Wails desktop app).
 // Cross-platform (Windows, macOS, Linux). Run from the repository root with
 // `bun app/build.ts`, or from here with `bun build.ts`.
+// On macOS, `--universal` builds one app for both Apple and Intel processors.
 // On Linux, `--install` also adds the app to the applications menu, with its icon.
 
 import { homedir } from "node:os";
@@ -60,7 +61,8 @@ if (
 
 // -s: the frontend was already built above.
 console.log("\n==> wails build");
-await run("wails", ["build", "-s", ...tags]);
+const platform = process.argv.includes("--universal") ? ["-platform", "darwin/universal"] : [];
+await run("wails", ["build", "-s", ...tags, ...platform]);
 
 const binaries: Partial<Record<NodeJS.Platform, string>> = {
   win32: "SwordSmith.exe",

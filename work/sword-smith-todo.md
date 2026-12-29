@@ -275,6 +275,11 @@ Possible later, not part of this step: a list of recent files, dropping a file o
 - [x] **Add an app icon.** The app had the default Wails icon. _Done:_ A sword, drawn in `app/appicon.svg` and exported to `app/build/appicon.png`, which the Windows and macOS builds use. It is short and broad so it can be recognized at small sizes. Wayland desktops on Linux only show an icon for apps with a launcher entry, so `bun app/build.ts --install` adds one.
 - [x] **Show the active file in the window title.** _Done:_ The title is "GEN.usfm - SwordSmith", or "SwordSmith" when no file is active. Added a test, and requirement 2.3.
 
+## 10. Releases
+
+- [x] **Build releases on GitHub** instead of uploading builds by hand. _Done:_ Pushing a version tag such as `v1.2.0` runs the normal build workflow and then drafts a release with the apps and a list of changes. Someone still has to publish the draft, so a bad build never goes out by itself. Added a Linux build, and the macOS app now also runs on Intel Macs. Only the job that drafts the release may change the repository.
+- [ ] **Sign the Windows and macOS apps,** so the systems don't warn people who download them. Needs an Apple Developer account, and a certificate or signing service for Windows.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
