@@ -512,6 +512,16 @@ describe("UsfmShell", () => {
     }
   });
 
+  it("reports the active file, for the window title", async () => {
+    const names: (string | null)[] = [];
+    const host = makeHost([{ id: "/test/folder/GEN.usfm", name: "GEN.usfm", usfm: "\\id GEN" }]);
+    render(<UsfmShell host={host} onActiveFileChange={(name) => names.push(name)} />);
+    fireEvent.click(await screen.findByTestId("usfm-shell-file-GEN.usfm"));
+    await waitFor(() => expect(names).toEqual([null, "GEN.usfm"]));
+    fireEvent.click(screen.getByRole("button", { name: "Close tab" }));
+    await waitFor(() => expect(names).toEqual([null, "GEN.usfm", null]));
+  });
+
   describe("opening a file without its folder", () => {
     /** A host with GEN.usfm in the open folder, and another GEN.usfm elsewhere for the user to pick. */
     function makeStandaloneHost(folderFiles: { id: string; name: string; usfm: string }[]) {

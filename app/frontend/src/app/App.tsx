@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { UsfmShell, type UsfmShellHandle } from "../components/usfm-shell/index.js";
-import { EventsOn } from "../../wailsjs/runtime/runtime.js";
+import { EventsOn, WindowSetTitle } from "../../wailsjs/runtime/runtime.js";
 import { AllowQuitAndExit } from "../../wailsjs/go/main/App.js";
 import { createWailsUsfmShellHost } from "./host";
 import { createWailsLanguageClient } from "./language-client";
+
+/** Keep the app name the same as `Title` in main.go. */
+function showFileInTitle(fileName: string | null) {
+  WindowSetTitle(fileName ? `${fileName} - SwordSmith` : "SwordSmith");
+}
 
 export function App() {
   const host = useMemo(() => createWailsUsfmShellHost(), []);
@@ -22,6 +27,12 @@ export function App() {
   }, []);
 
   return (
-    <UsfmShell ref={shellRef} host={host} languageClient={languageClient} className="h-screen" />
+    <UsfmShell
+      ref={shellRef}
+      host={host}
+      languageClient={languageClient}
+      onActiveFileChange={showFileInTitle}
+      className="h-screen"
+    />
   );
 }

@@ -106,6 +106,16 @@ wails build -s -tags webkit2_41   # omit -tags on systems with webkit2gtk-4.0
 
 The binary is emitted as `build/bin/SwordSmith` (`SwordSmith.exe` on Windows, `SwordSmith.app` on macOS).
 
+On Linux, add `--install` to also put the app in your applications menu, with its icon:
+
+```bash
+bun app/build.ts --install
+```
+
+The menu entry runs the app from the build folder, so run this again if you move the repository.
+
+The icon is drawn in `appicon.svg`. After changing the drawing, export it again as `build/appicon.png` (1024x1024, used by the builds) and `windowicon.png` (128x128, used for the window on Linux).
+
 ## Go tests
 
 ```bash

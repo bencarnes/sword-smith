@@ -4,3 +4,7 @@ dist/
 .eslintcache
 coverage/
 build/
+# The app icon is the one source file in the Wails build folder.
+!/app/build/
+/app/build/*
+!/app/build/appicon.png

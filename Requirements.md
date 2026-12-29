@@ -42,6 +42,8 @@ A **USFM file** is a file whose name ends in `.usfm` or `.sfm`.
 
 **2.2** The user must be able to collapse the sidebar and the bottom bar to give the workspace more room.
 
+**2.3** The title of the window must show the name of the app, and the name of the active file if there is one.
+
 ## 3. Choosing a folder
 
 **3.1** The user must be able to choose a folder of USFM files to work in.

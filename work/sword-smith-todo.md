@@ -270,6 +270,11 @@ A file opened this way is a **standalone file**. It won't benefit from future ch
 
 Possible later, not part of this step: a list of recent files, dropping a file onto the window, and opening a file with SwordSmith from the system's file manager.
 
+## 9. App icon and window title
+
+- [x] **Add an app icon.** The app had the default Wails icon. _Done:_ A sword, drawn in `app/appicon.svg` and exported to `app/build/appicon.png`, which the Windows and macOS builds use. It is short and broad so it can be recognized at small sizes. Wayland desktops on Linux only show an icon for apps with a launcher entry, so `bun app/build.ts --install` adds one.
+- [x] **Show the active file in the window title.** _Done:_ The title is "GEN.usfm - SwordSmith", or "SwordSmith" when no file is active. Added a test, and requirement 2.3.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.

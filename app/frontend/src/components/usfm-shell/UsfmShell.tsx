@@ -78,6 +78,8 @@ export interface UsfmShellProps {
   readonly defaultSidebarExpanded?: boolean;
   /** Initial expanded state for the bottom bar. Default `true`. */
   readonly defaultBottomExpanded?: boolean;
+  /** Called with the name of the file in the active tab, or `null` when no file is active. */
+  readonly onActiveFileChange?: (fileName: string | null) => void;
   readonly className?: string;
 }
 
@@ -119,6 +121,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     languageClient: languageClientProp,
     defaultSidebarExpanded = true,
     defaultBottomExpanded = true,
+    onActiveFileChange,
     className,
   },
   ref,
@@ -172,6 +175,10 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
   const activeEditorTab = activeTab && activeTab.kind !== "settings" ? activeTab : null;
   const activeFileName = activeEditorTab?.fileName ?? null;
   activeTabIdRef.current = activeTabId;
+
+  useEffect(() => {
+    onActiveFileChange?.(activeFileName);
+  }, [activeFileName, onActiveFileChange]);
 
   // Open files that are not in the current folder. Worked out each time rather than stored with
   // the tabs, because tabs stay open when the user switches folders.

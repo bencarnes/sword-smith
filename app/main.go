@@ -8,10 +8,18 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// The window icon on Linux. It is smaller than build/appicon.png because GTK
+// ignores large window icons. On Windows and macOS, `wails build` puts the icon
+// in the app itself.
+//
+//go:embed windowicon.png
+var windowIcon []byte
 
 func main() {
 	app := NewApp()
@@ -32,6 +40,12 @@ func main() {
 			usfmService.shutdown()
 		},
 		OnBeforeClose: app.BeforeClose,
+		Linux: &linux.Options{
+			Icon: windowIcon,
+			// Wayland desktops ignore Icon. They use this name to find the launcher
+			// entry, SwordSmith.desktop (see build.ts), and take the icon from there.
+			ProgramName: "SwordSmith",
+		},
 		Bind: []interface{}{
 			app,
 			usfmService,

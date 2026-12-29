@@ -1,8 +1,10 @@
 // Build SwordSmith (Wails desktop app).
 // Cross-platform (Windows, macOS, Linux). Run from the repository root with
 // `bun app/build.ts`, or from here with `bun build.ts`.
+// On Linux, `--install` also adds the app to the applications menu, with its icon.
 
 import { homedir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 
 const ROOT = import.meta.dir;
@@ -64,4 +66,37 @@ const binaries: Partial<Record<NodeJS.Platform, string>> = {
   win32: "SwordSmith.exe",
   darwin: "SwordSmith.app",
 };
-console.log(`\nBuilt: ${join(ROOT, "build", "bin", binaries[process.platform] ?? "SwordSmith")}`);
+const binary = join(ROOT, "build", "bin", binaries[process.platform] ?? "SwordSmith");
+console.log(`\nBuilt: ${binary}`);
+
+if (process.argv.includes("--install")) {
+  if (process.platform === "linux") await installLauncher(binary);
+  else console.log("--install does nothing here: it is only for Linux.");
+}
+
+/** Add a launcher entry for the current user. It runs the app from the build folder. */
+async function installLauncher(exe: string): Promise<void> {
+  const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share");
+  const icon = join(dataHome, "icons", "hicolor", "1024x1024", "apps", "SwordSmith.png");
+  // The file name must match ProgramName in main.go.
+  const entry = join(dataHome, "applications", "SwordSmith.desktop");
+  await mkdir(dirname(icon), { recursive: true });
+  await mkdir(dirname(entry), { recursive: true });
+  await Bun.write(icon, Bun.file(join(ROOT, "build", "appicon.png")));
+  // Inside the quotes, these characters need a backslash, which is itself written
+  // as two in this file format. A percent sign is doubled.
+  const quoted = exe.replace(/[\\"`$]/g, "\\\\$&").replaceAll("%", "%%");
+  await Bun.write(
+    entry,
+    `[Desktop Entry]
+Type=Application
+Name=SwordSmith
+Comment=Edit USFM Bible files
+Exec="${quoted}"
+Icon=${icon}
+StartupWMClass=SwordSmith
+Categories=Office;
+`,
+  );
+  console.log(`Added to the applications menu: ${entry}`);
+}
