@@ -45,3 +45,27 @@ export function sourceOffsetToLineColumn(content: string, offset: number): { lin
 export function normalizeLineEndings(content: string): string {
   return content.indexOf("\r") < 0 ? content : content.replace(/\r\n?/g, "\n");
 }
+
+export type LineEnding = "\n" | "\r\n" | "\r";
+
+/**
+ * The line ending a file uses, to restore when saving. A file that mixes them
+ * gets its most common one; LF wins ties, and is used when there are no line breaks.
+ */
+export function detectLineEnding(content: string): LineEnding {
+  let lf = 0;
+  let crlf = 0;
+  let cr = 0;
+  for (const [lineBreak] of content.matchAll(/\r\n?|\n/g)) {
+    if (lineBreak === "\n") lf++;
+    else if (lineBreak === "\r\n") crlf++;
+    else cr++;
+  }
+  if (lf >= crlf && lf >= cr) return "\n";
+  return crlf >= cr ? "\r\n" : "\r";
+}
+
+/** Convert editor text, which uses LF, to `lineEnding`. Undoes {@link normalizeLineEndings}. */
+export function applyLineEnding(content: string, lineEnding: LineEnding): string {
+  return lineEnding === "\n" ? content : content.replaceAll("\n", lineEnding);
+}

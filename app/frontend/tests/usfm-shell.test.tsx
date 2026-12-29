@@ -9,6 +9,8 @@ import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 import type { UsfmShellHost } from "../src/components/usfm-shell/host.js";
 import type { ApplicationSettings } from "../src/components/settings-pane/settings-model.js";
 import {
+  applyLineEnding,
+  detectLineEnding,
   lineColumnToSourceOffset,
   normalizeLineEndings,
   sourceOffsetToLineColumn,
@@ -85,6 +87,21 @@ describe("UsfmShell — line-offset helpers", () => {
   it("normalizes CRLF and lone CR line breaks to LF", () => {
     expect(normalizeLineEndings("a\r\nb\rc\nd")).toBe("a\nb\nc\nd");
     expect(normalizeLineEndings("plain\ntext")).toBe("plain\ntext");
+  });
+
+  it("detects the most common line ending", () => {
+    expect(detectLineEnding("a\nb\n")).toBe("\n");
+    expect(detectLineEnding("a\r\nb\r\n")).toBe("\r\n");
+    expect(detectLineEnding("a\rb\r")).toBe("\r");
+    expect(detectLineEnding("a\r\nb\r\nc\n")).toBe("\r\n");
+    expect(detectLineEnding("a\r\nb\n")).toBe("\n");
+    expect(detectLineEnding("no line breaks")).toBe("\n");
+  });
+
+  it("restores the original text after normalizing it", () => {
+    for (const text of ["a\n\nb\n", "a\r\n\r\nb\r\n", "a\r\rb"]) {
+      expect(applyLineEnding(normalizeLineEndings(text), detectLineEnding(text))).toBe(text);
+    }
   });
 });
 
@@ -458,6 +475,37 @@ describe("UsfmShell", () => {
     await waitFor(() => {
       expect(document.querySelector(".cm-content")?.textContent).toContain("saved on disk");
     });
+  });
+
+  it.each([
+    ["Windows", "\r\n"],
+    ["Linux and macOS", "\n"],
+  ])("keeps %s line endings when saving", async (_name, lineEnding) => {
+    const lines = ["\\id GEN", "\\c 1", "\\p", "\\v 1 hi"];
+    const written: string[] = [];
+    const host = makeHost([{ id: "f://a", name: "A.usfm", usfm: lines.join(lineEnding) }]);
+    host.writeFile = async (_id, content) => {
+      written.push(content);
+    };
+    render(<UsfmShell host={host} />);
+    fireEvent.click(await screen.findByTestId("usfm-shell-file-A.usfm"));
+    const editor = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".cm-editor");
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    const view = EditorView.findFromDOM(editor)!;
+
+    // Save twice: the second save must not change the line endings either.
+    for (const verse of ["\\v 2 new", "\\v 3 newer"]) {
+      view.dispatch({ changes: { from: view.state.doc.length, insert: `\n${verse}` } });
+      lines.push(verse);
+      const save = await screen.findByRole("button", { name: /^save/i });
+      await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(save);
+      await waitFor(() => expect(written.at(-1)).toBe(lines.join(lineEnding)));
+      await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(true));
+    }
   });
 
   describe("when a file cannot be saved", () => {

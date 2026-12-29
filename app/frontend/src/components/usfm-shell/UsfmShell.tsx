@@ -49,7 +49,13 @@ import {
   GearIcon,
   SearchIcon,
 } from "./shell-icons.js";
-import { lineColumnToSourceOffset, normalizeLineEndings } from "./line-offsets.js";
+import {
+  applyLineEnding,
+  detectLineEnding,
+  lineColumnToSourceOffset,
+  normalizeLineEndings,
+  type LineEnding,
+} from "./line-offsets.js";
 import type { UsfmFilePickerGroups } from "../../model/index.js";
 import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellRecentFolder } from "./host.js";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "./file-catalog.js";
@@ -143,6 +149,8 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
   const [diagnostics, setDiagnostics] = useState<readonly Diagnostic[]>([]);
   const [validating, setValidating] = useState(false);
 
+  /** The line ending each opened file had on disk, by file id. The editor itself always uses LF. */
+  const lineEndingsRef = useRef(new Map<string, LineEnding>());
   const documentReadersRef = useRef(new Map<string, () => string>());
   const diagnosticsByTabRef = useRef(new Map<string, readonly Diagnostic[]>());
   const activeTabIdRef = useRef<string | null>(null);
@@ -195,7 +203,8 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       // `tab.value` lags behind typing, so prefer the live editor text.
       const body = valueOverride ?? documentReadersRef.current.get(tabId)?.() ?? tab.value;
       if (host.writeFile) {
-        await host.writeFile(tab.fileId, body);
+        const lineEnding = lineEndingsRef.current.get(tab.fileId) ?? "\n";
+        await host.writeFile(tab.fileId, applyLineEnding(body, lineEnding));
       }
       setModel((p) => workspaceMarkTabSaved(workspaceSetTabValue(p, tabId, body), tabId));
     },
@@ -490,6 +499,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         // The editor holds LF text; keep the tab value in the same offset
         // space so selection requests and scroll sync line up with it.
         const usfm = normalizeLineEndings(raw);
+        lineEndingsRef.current.set(fileId, detectLineEnding(raw));
         value = usfm;
         savedValue = usfm;
         dirty = false;
