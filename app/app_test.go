@@ -94,3 +94,36 @@ func TestInitSessionWithoutAnySession(t *testing.T) {
 		t.Fatalf("expected nothing to be created: %v %v", err, entries)
 	}
 }
+
+func TestFileEntryFor(t *testing.T) {
+	folder, elsewhere := t.TempDir(), t.TempDir()
+	for _, path := range []string{filepath.Join(folder, "GEN.usfm"), filepath.Join(elsewhere, "GEN.usfm")} {
+		if err := os.WriteFile(path, []byte("\\id GEN"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inFolder := FileEntry{ID: filepath.Join(folder, "GEN.usfm"), Name: "GEN.usfm"}
+	standalone := FileEntry{ID: filepath.Join(elsewhere, "GEN.usfm"), Name: "GEN.usfm"}
+
+	app := NewApp()
+	if got := app.fileEntryFor(standalone.ID); got != standalone {
+		t.Errorf("no folder open: got %+v", got)
+	}
+
+	app.data.CurrentFolder = folder
+	if got := app.fileEntryFor(standalone.ID); got != standalone {
+		t.Errorf("file outside the folder: got %+v", got)
+	}
+	if got := app.fileEntryFor(inFolder.ID); got != inFolder {
+		t.Errorf("file in the folder: got %+v", got)
+	}
+
+	// The same folder, reached by another path.
+	link := filepath.Join(elsewhere, "link")
+	if err := os.Symlink(folder, link); err != nil {
+		t.Skipf("cannot create symbolic links here: %v", err)
+	}
+	if got := app.fileEntryFor(filepath.Join(link, "GEN.usfm")); got != inFolder {
+		t.Errorf("file in the folder by another path: got %+v", got)
+	}
+}

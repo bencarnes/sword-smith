@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDownIcon } from "../icons/chevron-down-icon.js";
 import { useResolvedTheme } from "../settings-pane/theme-scope.js";
+import { StandaloneFoldersContext } from "./standalone-folders.js";
 import type { UsfmWorkspaceTabState } from "./workspace-model.js";
 
 export interface TabListDropdownProps {
@@ -14,6 +15,7 @@ export interface TabListDropdownProps {
 /** Icon-only control listing open tabs; sits immediately after the tab strip. */
 export function TabListDropdown({ tabIds, activeTabId, tabsById, onActivate }: TabListDropdownProps) {
   const resolvedTheme = useResolvedTheme();
+  const standaloneFolders = useContext(StandaloneFoldersContext);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -79,6 +81,7 @@ export function TabListDropdown({ tabIds, activeTabId, tabsById, onActivate }: T
                 const tab = tabsById[tid];
                 if (!tab) return null;
                 const selected = tid === activeTabId;
+                const folder = standaloneFolders.get(tab.fileId);
                 return (
                   <li key={tid} role="presentation">
                     <button
@@ -96,6 +99,7 @@ export function TabListDropdown({ tabIds, activeTabId, tabsById, onActivate }: T
                       }}
                     >
                       {tab.fileName}
+                      {folder ? <span className="ml-1.5 text-xs not-italic text-gray-500 dark:text-gray-400">{folder}</span> : null}
                     </button>
                   </li>
                 );

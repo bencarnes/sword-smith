@@ -6,6 +6,7 @@ import {
   ListUsfmFiles,
   LoadSettings,
   OpenFolder,
+  PickFile,
   PickFolder,
   ReadFile,
   ReadFilePickerHeader,
@@ -46,6 +47,9 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
     async pickFolder() {
       await PickFolder();
       await refreshHostInfo();
+    },
+    async pickFile() {
+      return PickFile();
     },
     async listFiles() {
       const info = await refreshHostInfo();

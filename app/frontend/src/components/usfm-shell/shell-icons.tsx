@@ -115,3 +115,14 @@ export function PlusIcon({ label }: { readonly label?: string }) {
     </Svg>
   );
 }
+
+/** Document with an arrow going in — open a single file. */
+export function OpenFileIcon({ label }: { readonly label?: string }) {
+  return (
+    <Svg label={label}>
+      <path d="M6 11V4a1 1 0 0 1 1-1h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1" />
+      <path d="M14 3v4h4" />
+      <path d="M3 15h9M9 12l3 3-3 3" />
+    </Svg>
+  );
+}

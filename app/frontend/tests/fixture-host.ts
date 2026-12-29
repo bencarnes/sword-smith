@@ -137,6 +137,9 @@ export function createFixtureUsfmShellHost(options: FixtureUsfmShellHostOptions 
       syncFileIndex();
       rememberFolder(next.path);
     },
+    async pickFile() {
+      return null;
+    },
     async listFiles() {
       return currentFolder.files.map((f) => f.entry);
     },

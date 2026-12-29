@@ -19,6 +19,7 @@ export interface FileBrowserProps {
   readonly recentFolders: readonly UsfmShellRecentFolder[];
   readonly onOpenFolder: (path: string) => void;
   readonly onPickFolder: () => void;
+  readonly onPickFile: () => void;
 }
 
 export function FileBrowser({
@@ -34,6 +35,7 @@ export function FileBrowser({
   recentFolders,
   onOpenFolder,
   onPickFolder,
+  onPickFile,
 }: FileBrowserProps) {
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="usfm-shell-file-browser">
@@ -65,6 +67,7 @@ export function FileBrowser({
         recentFolders={recentFolders}
         onOpenFolder={onOpenFolder}
         onPickFolder={onPickFolder}
+        onPickFile={onPickFile}
       />
     </div>
   );

@@ -16,7 +16,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// FileEntry is a USFM file in the current folder.
+// FileEntry is a USFM file. ID is its full path.
 type FileEntry struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -152,6 +152,42 @@ func (a *App) PickFolder() error {
 		return nil
 	}
 	return a.OpenFolder(path)
+}
+
+// PickFile prompts the user to choose a single USFM file, in any folder. It does
+// not change the current folder. It returns nil if the user cancels.
+func (a *App) PickFile() (*FileEntry, error) {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Open USFM file",
+		Filters: []runtime.FileFilter{{
+			DisplayName: "USFM files (*.usfm, *.sfm)",
+			// Patterns are case-sensitive on Linux.
+			Pattern: "*.usfm;*.sfm;*.USFM;*.SFM",
+		}},
+	})
+	if err != nil || path == "" {
+		return nil, err
+	}
+	entry := a.fileEntryFor(path)
+	return &entry, nil
+}
+
+// fileEntryFor returns the entry for a file chosen by its path. If the file is in
+// the current folder, it is the same entry as in ListUsfmFiles, even when the path
+// is written differently (upper and lower case on Windows, or symbolic links).
+// Otherwise the frontend would open one file as two separate documents.
+func (a *App) fileEntryFor(path string) FileEntry {
+	path = filepath.Clean(path)
+	if info, err := os.Stat(path); err == nil {
+		// Without a readable current folder there is nothing to match.
+		entries, _ := a.ListUsfmFiles(a.data.CurrentFolder)
+		for _, entry := range entries {
+			if other, err := os.Stat(entry.ID); err == nil && os.SameFile(info, other) {
+				return entry
+			}
+		}
+	}
+	return FileEntry{ID: path, Name: filepath.Base(path)}
 }
 
 // ListUsfmFiles lists *.usfm and *.sfm files in folderPath.

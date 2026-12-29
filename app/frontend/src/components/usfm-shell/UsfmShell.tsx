@@ -35,6 +35,12 @@ import {
 } from "../usfm-workspace/workspace-model.js";
 import { FileErrorDialog } from "./file-error-dialog.js";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog.js";
+import {
+  NO_STANDALONE_FOLDERS,
+  parentFolderName,
+  StandaloneFoldersContext,
+  type StandaloneFolders,
+} from "../usfm-workspace/standalone-folders.js";
 import { SettingsProvider } from "../settings-pane/settings-context.js";
 import { FileBrowser } from "./file-browser.js";
 import { FileSearch, type SearchMatch } from "./search.js";
@@ -167,6 +173,24 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
   const activeFileName = activeEditorTab?.fileName ?? null;
   activeTabIdRef.current = activeTabId;
 
+  // Open files that are not in the current folder. Worked out each time rather than stored with
+  // the tabs, because tabs stay open when the user switches folders.
+  const standaloneFolders = useMemo<StandaloneFolders>(() => {
+    const inFolder = new Set(fileEntries.map((f) => f.id));
+    const standalone = Object.values(model.tabsById).filter(
+      (tab) => tab.kind !== "settings" && !inFolder.has(tab.fileId),
+    );
+    if (standalone.length === 0) return NO_STANDALONE_FOLDERS;
+    return new Map(standalone.map((tab) => [tab.fileId, parentFolderName(tab.fileId)]));
+  }, [fileEntries, model.tabsById]);
+  const standaloneFoldersRef = useRef(standaloneFolders);
+  standaloneFoldersRef.current = standaloneFolders;
+  /** File name for messages, with the folder when the file is not in the current one. */
+  const describeFile = useCallback((tab: { readonly fileId: string; readonly fileName: string }) => {
+    const folder = standaloneFoldersRef.current.get(tab.fileId);
+    return folder ? `${tab.fileName} (in ${folder})` : tab.fileName;
+  }, []);
+
   const [closePrompt, setClosePrompt] = useState<{
     readonly fileName: string;
     readonly pending: PendingClose;
@@ -219,7 +243,8 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
   const handleSaveTab = useCallback(
     (tabId: string, value: string) => {
       saveTabById(tabId, value).catch((error: unknown) => {
-        const fileName = modelRef.current.tabsById[tabId]?.fileName ?? "The file";
+        const tab = modelRef.current.tabsById[tabId];
+        const fileName = tab ? describeFile(tab) : "The file";
         setFileError({
           title: "File not saved",
           message: `${fileName} could not be saved. Your changes are still in the open tab.`,
@@ -227,7 +252,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         });
       });
     },
-    [saveTabById],
+    [describeFile, saveTabById],
   );
 
   const handleMarkTabDirty = useCallback((tabId: string) => {
@@ -242,12 +267,12 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         return;
       }
       void (async () => {
-        const choice = await askUnsavedClose(tab.fileName, { kind: "tab", groupId, tabId });
+        const choice = await askUnsavedClose(describeFile(tab), { kind: "tab", groupId, tabId });
         if (choice === "cancel") return;
         closeTabNow(groupId, tabId);
       })();
     },
-    [askUnsavedClose, closeTabNow],
+    [askUnsavedClose, closeTabNow, describeFile],
   );
 
   // Close a batch of tabs from one group (the "Close Others" / "Close All" tab menu actions),
@@ -259,13 +284,13 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         for (const tabId of tabIds) {
           const tab = modelRef.current.tabsById[tabId];
           if (!tab || tab.kind === "settings" || !tab.dirty) continue;
-          const choice = await askUnsavedClose(tab.fileName, { kind: "tab", groupId, tabId });
+          const choice = await askUnsavedClose(describeFile(tab), { kind: "tab", groupId, tabId });
           if (choice === "cancel") return;
         }
         setModel((p) => workspaceCloseTabs(p, groupId, tabIds));
       })();
     },
-    [askUnsavedClose],
+    [askUnsavedClose, describeFile],
   );
 
   const handleCloseOtherTabs = useCallback(
@@ -299,12 +324,12 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         remaining = remaining.slice(1);
         continue;
       }
-      const choice = await askUnsavedClose(tab.fileName, { kind: "app", remainingTabIds: remaining });
+      const choice = await askUnsavedClose(describeFile(tab), { kind: "app", remainingTabIds: remaining });
       if (choice === "cancel") return false;
       remaining = remaining.slice(1);
     }
     return true;
-  }, [askUnsavedClose]);
+  }, [askUnsavedClose, describeFile]);
 
   useImperativeHandle(
     ref,
@@ -539,6 +564,42 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     [host, model.slots, model.tabsById, activeGroupId],
   );
 
+  // ---- open a single file from any folder ----
+
+  const openFileRef = useRef(openFile);
+  openFileRef.current = openFile;
+  const pickingFileRef = useRef(false);
+
+  const handlePickFile = useCallback(async () => {
+    if (pickingFileRef.current) return;
+    pickingFileRef.current = true;
+    try {
+      const entry = await host.pickFile();
+      if (entry) await openFileRef.current(entry);
+    } catch (error) {
+      setFileError({
+        title: "File not opened",
+        message: "The file could not be opened.",
+        reason: errorText(error),
+      });
+    } finally {
+      pickingFileRef.current = false;
+    }
+  }, [host]);
+
+  const dialogOpen = closePrompt != null || fileError != null;
+  useEffect(() => {
+    if (dialogOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "o") return;
+      e.preventDefault();
+      if (!e.repeat) void handlePickFile();
+    };
+    // Capture: the editor would otherwise handle Ctrl+O itself on macOS.
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [dialogOpen, handlePickFile]);
+
   // ---- drag a file from the sidebar into a tab group ----
   // Pointer-based to match the workspace's tab drag (see UsfmWorkspace for why not HTML5 DnD). The
   // workspace exposes its groups as DOM drop targets; we hit-test them with dropTargetAtPoint and
@@ -755,6 +816,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                 recentFolders={recentFolders}
                 onOpenFolder={handleOpenFolder}
                 onPickFolder={handlePickFolder}
+                onPickFile={() => void handlePickFile()}
               />
             ) : (
               <FileSearch
@@ -771,6 +833,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       {/* Right column — workspace stacked above the bottom bar (bottom bar does not span under sidebar) */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-white dark:bg-gray-900" data-testid="usfm-shell-workspace-host">
+          <StandaloneFoldersContext.Provider value={standaloneFolders}>
           <UsfmWorkspace
             gridRows={model.gridRows}
             gridCols={model.gridCols}
@@ -794,6 +857,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
             externalDropTargetGroupId={fileDropTargetGroupId}
             className="min-h-0 flex-1"
           />
+          </StandaloneFoldersContext.Provider>
         </main>
 
         <section

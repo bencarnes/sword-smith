@@ -5,6 +5,7 @@ import { describe, expect, it } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { createRef } from "react";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
+import { parentFolderName } from "../src/components/usfm-workspace/standalone-folders.js";
 import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 import type { UsfmShellHost } from "../src/components/usfm-shell/host.js";
 import type { ApplicationSettings } from "../src/components/settings-pane/settings-model.js";
@@ -47,6 +48,9 @@ function makeHost(
     },
     async openFolder() {},
     async pickFolder() {},
+    async pickFile() {
+      return null;
+    },
     async listFiles() {
       return files.map((f) => ({ id: f.id, name: f.name }));
     },
@@ -506,6 +510,103 @@ describe("UsfmShell", () => {
       await waitFor(() => expect(written.at(-1)).toBe(lines.join(lineEnding)));
       await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(true));
     }
+  });
+
+  describe("opening a file without its folder", () => {
+    /** A host with GEN.usfm in the open folder, and another GEN.usfm elsewhere for the user to pick. */
+    function makeStandaloneHost(folderFiles: { id: string; name: string; usfm: string }[]) {
+      const writeLog: { id: string; content: string }[] = [];
+      const host = makeHost(folderFiles, undefined, writeLog);
+      const standalone = { id: "/other/drafts/GEN.usfm", name: "GEN.usfm" };
+      const readFile = host.readFile;
+      host.readFile = async (id) => (id === standalone.id ? "\\id GEN draft" : readFile(id));
+      host.pickFile = async () => standalone;
+      return { host, writeLog, standalone };
+    }
+    const folderFile = { id: "/test/folder/GEN.usfm", name: "GEN.usfm", usfm: "\\id GEN final" };
+    const clickOpenFile = () => fireEvent.click(screen.getByTestId("usfm-shell-folder-selector-open-file"));
+
+    it("works with no folder open, and saves to the chosen file", async () => {
+      const { host, writeLog, standalone } = makeStandaloneHost([]);
+      render(<UsfmShell host={host} />);
+      await screen.findByText("No files in folder");
+      clickOpenFile();
+      const tab = await screen.findByRole("tab", { name: /GEN\.usfm/ });
+      expect(tab.getAttribute("title")).toBe(standalone.id);
+      expect(tab.textContent).toContain("drafts");
+
+      const view = EditorView.findFromDOM(document.querySelector<HTMLElement>(".cm-editor")!)!;
+      expect(view.state.doc.toString()).toBe("\\id GEN draft");
+      view.dispatch({ changes: { from: view.state.doc.length, insert: " 2" } });
+      const close = await screen.findByRole("button", { name: /close tab \(unsaved/i });
+      fireEvent.click(close);
+      expect((await screen.findByTestId("unsaved-changes-dialog")).textContent).toContain("GEN.usfm (in drafts)");
+      fireEvent.click(screen.getByTestId("unsaved-changes-save"));
+      await waitFor(() => expect(writeLog).toEqual([{ id: standalone.id, content: "\\id GEN draft 2" }]));
+    });
+
+    it("opens next to a file of the same name from the folder, leaving the folder alone", async () => {
+      const { host } = makeStandaloneHost([folderFile]);
+      render(<UsfmShell host={host} />);
+      fireEvent.click(await screen.findByTestId("usfm-shell-file-GEN.usfm"));
+      await screen.findByRole("tab", { name: "GEN.usfm" });
+      fireEvent.keyDown(document.body, { key: "o", ctrlKey: true });
+      await screen.findByRole("tab", { name: /GEN\.usfm\s*drafts/ });
+
+      expect(screen.getByRole("tab", { name: "GEN.usfm" }).getAttribute("title")).toBe(folderFile.id);
+      expect(screen.getByTestId("usfm-shell-folder-selector-label").textContent).toBe("Test folder");
+      expect(screen.getAllByTestId(/^usfm-shell-file-GEN/)).toHaveLength(1);
+    });
+
+    it("switches to the tab when the chosen file is already open from the folder", async () => {
+      const { host } = makeStandaloneHost([folderFile]);
+      host.pickFile = async () => ({ id: folderFile.id, name: folderFile.name });
+      render(<UsfmShell host={host} />);
+      fireEvent.click(await screen.findByTestId("usfm-shell-file-GEN.usfm"));
+      await screen.findByRole("tab", { name: "GEN.usfm" });
+      clickOpenFile();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.getAllByRole("tab", { name: /GEN\.usfm/ })).toHaveLength(1);
+    });
+
+    it("marks a file as standalone only while its folder is not the open one", async () => {
+      const { host } = makeStandaloneHost([folderFile]);
+      const folderFiles = host.listFiles;
+      let otherFolder = false;
+      host.listFiles = async () => (otherFolder ? [{ id: "/elsewhere/EXO.usfm", name: "EXO.usfm" }] : folderFiles());
+      host.pickFolder = async () => {
+        otherFolder = !otherFolder;
+      };
+      render(<UsfmShell host={host} />);
+      fireEvent.click(await screen.findByTestId("usfm-shell-file-GEN.usfm"));
+      await screen.findByRole("tab", { name: "GEN.usfm" });
+
+      fireEvent.click(screen.getByTestId("usfm-shell-folder-selector-open"));
+      await screen.findByRole("tab", { name: /GEN\.usfm\s*folder/ });
+
+      fireEvent.click(screen.getByTestId("usfm-shell-folder-selector-open"));
+      await screen.findByRole("tab", { name: "GEN.usfm" });
+    });
+
+    it("does nothing when the user cancels, and shows why picking failed", async () => {
+      const { host } = makeStandaloneHost([]);
+      host.pickFile = async () => null;
+      render(<UsfmShell host={host} />);
+      clickOpenFile();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.queryByRole("tab", { name: /GEN/ })).toBeNull();
+      expect(screen.queryByTestId("file-error-dialog")).toBeNull();
+
+      host.pickFile = () => Promise.reject("no dialog available");
+      clickOpenFile();
+      expect((await screen.findByTestId("file-error-dialog")).textContent).toContain("no dialog available");
+    });
+  });
+
+  it("finds the folder name in Windows and other paths", () => {
+    expect(parentFolderName("/home/me/drafts/GEN.usfm")).toBe("drafts");
+    expect(parentFolderName("C:\\Bibles\\drafts\\GEN.usfm")).toBe("drafts");
+    expect(parentFolderName("GEN.usfm")).toBe("");
   });
 
   it("lists a blank file and lets the user write in it", async () => {

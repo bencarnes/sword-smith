@@ -44,7 +44,7 @@ change requests so it is clear which part is meant. Each entry gives the
 |------|-------------|------|
 | **Files panel** (file browser) | Sidebar panel listing the files in the open folder, with the folder selector at its bottom. | `usfm-shell/file-browser.tsx` |
 | **File list** (file picker) | The list of book buttons inside the Files panel, grouped into sections separated by dividers: Old Testament, New Testament, other standard books, then non‑standard files. Click to open in the active tab group; drag onto a tab group to open there. | `usfm-file-picker/UsfmFilePicker.tsx` |
-| **Folder selector** | Row at the bottom of the Files panel: current folder name, **recent folders** dropdown, and **Open new folder** button. | `usfm-shell/folder-selector.tsx` |
+| **Folder selector** | Row at the bottom of the Files panel: current folder name, **recent folders** dropdown, **Open file** button, and **Open new folder** button. | `usfm-shell/folder-selector.tsx` |
 | **Search panel** | Sidebar panel for searching across *all* files in the folder: query box, match-case / whole-word / regex toggles, and a **search results** list; clicking a result opens the file and selects the match. | `usfm-shell/search.tsx` |
 
 ## Workspace (editing area)
@@ -58,6 +58,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | **Tab group header** | The bar across the top of a tab group: tab strip, tab list dropdown, pane toolbar, layout selector (left to right). | top `div` of `EditorGroupPanel` |
 | **Tab strip** | The row of tabs in a tab group header. Tabs can be dragged to reorder or moved to another tab group. | `TabStrip` |
 | **Tab** | One open file (or the Settings page) in a tab group. Shows the file name; an unsaved (**dirty**) tab is italic and its close button (×) becomes a hollow dot. The same file may be open in several tab groups; those tabs share one live document. | `TabStrip`, `UsfmWorkspaceTabState` |
+| **Standalone file** | An open file that is not in the current folder. Its tab shows the name of its folder after the file name. | `usfm-workspace/standalone-folders.ts` |
 | **Tab context menu** | Right-click menu on a tab: Close, Close Others, Close All. | `usfm-workspace/tab-context-menu.tsx` |
 | **Tab list dropdown** | Chevron button right after the tab strip listing all tabs in the group, for jumping to one that has scrolled out of view. | `usfm-workspace/tab-list-dropdown.tsx` |
 | **Layout selector** | Grid icon at the right end of each tab group header; opens a rows × columns picker that sets the workspace grid layout. | `tab-group-layout-selector/TabGroupLayoutSelector.tsx` |

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import { ChevronDownIcon } from "../icons/chevron-down-icon.js";
 import { useResolvedTheme } from "../settings-pane/theme-scope.js";
-import { PlusIcon } from "./shell-icons.js";
+import { OpenFileIcon, PlusIcon } from "./shell-icons.js";
 import type { UsfmShellRecentFolder } from "./host.js";
 
 export interface FolderSelectorProps {
@@ -11,15 +11,18 @@ export interface FolderSelectorProps {
   readonly recentFolders: readonly UsfmShellRecentFolder[];
   readonly onOpenFolder: (path: string) => void;
   readonly onPickFolder: () => void;
+  /** Open a single file from any folder. */
+  readonly onPickFile: () => void;
 }
 
-/** Bottom bar control for the current folder, recent folders, and opening a new folder. */
+/** Bottom bar control for the current folder, recent folders, and opening a new folder or a single file. */
 export function FolderSelector({
   folderLabel,
   folderPath,
   recentFolders,
   onOpenFolder,
   onPickFolder,
+  onPickFile,
 }: FolderSelectorProps) {
   const resolvedTheme = useResolvedTheme();
   const [open, setOpen] = useState(false);
@@ -143,6 +146,16 @@ export function FolderSelector({
           data-testid="usfm-shell-folder-selector-recent"
         >
           <ChevronDownIcon />
+        </button>
+        <button
+          type="button"
+          className="flex items-center justify-center border-l border-gray-200 px-1.5 py-1 text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+          title="Open file (Ctrl+O)"
+          aria-label="Open file"
+          onClick={onPickFile}
+          data-testid="usfm-shell-folder-selector-open-file"
+        >
+          <OpenFileIcon />
         </button>
         <button
           type="button"

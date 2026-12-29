@@ -16,6 +16,7 @@ import {
 import { UsfmPane } from "../usfm-pane/UsfmPane.js";
 import { SettingsPane } from "../settings-pane/SettingsPane.js";
 import { TabGroupLayoutSelector } from "../tab-group-layout-selector/TabGroupLayoutSelector.js";
+import { StandaloneFoldersContext } from "./standalone-folders.js";
 import { TabListDropdown } from "./tab-list-dropdown.js";
 import { TabContextMenu, type TabContextMenuItem } from "./tab-context-menu.js";
 import { dropTargetAtPoint } from "./drop-target.js";
@@ -207,6 +208,7 @@ function TabStrip({
   onCloseAll,
 }: TabStripProps) {
   const drag = useContext(TabDragContext);
+  const standaloneFolders = useContext(StandaloneFoldersContext);
   const isDropTarget = drag?.active != null && drag.active.overGroupId === groupId;
 
   // Right-click menu anchored at the pointer for the tab identified by `tabId`.
@@ -240,6 +242,9 @@ function TabStrip({
           const tab = tabsById[tid];
           if (!tab) return null;
           const active = tid === activeTabId;
+          const folder = standaloneFolders.get(tab.fileId);
+          // The file id is the full path in the app.
+          const title = tab.kind === "settings" ? tab.fileName : tab.fileId;
           return (
             <div
               key={tid}
@@ -263,9 +268,10 @@ function TabStrip({
                 }}
                 aria-selected={active}
                 role="tab"
-                title={tab.dirty ? `${tab.fileName} (unsaved)` : tab.fileName}
+                title={tab.dirty ? `${title} (unsaved)` : title}
               >
                 {tab.fileName}
+                {folder ? <span className="ml-1.5 text-xs not-italic text-gray-500 dark:text-gray-400">{folder}</span> : null}
               </button>
               <button
                 type="button"

@@ -30,6 +30,12 @@ export interface UsfmShellHost extends SettingsHost {
   /** Prompt the user to pick a new folder to open. */
   pickFolder(): Promise<void>;
   /**
+   * Prompt the user to pick a single USFM file from any folder, without changing the
+   * current folder. Returns `null` when the user cancels. A file in the current folder
+   * must have the same id as in {@link listFiles}, so it is never opened as a second document.
+   */
+  pickFile(): Promise<UsfmShellFileEntry | null>;
+  /**
    * Return the list of USFM files in the currently selected folder. Just enough
    * info to populate the browser and run global search; full contents are loaded
    * lazily via {@link readFile}.

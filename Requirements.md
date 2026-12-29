@@ -86,6 +86,14 @@ A **standard book** is one whose book code is in the official USFM list. The lis
 
 **5.7** If a file cannot be opened without damaging its text, or cannot be read at all, the app must not open it, and must give the reason.
 
+A **standalone file** is an open file that is not in the current folder.
+
+**5.8** The user must be able to open a single USFM file from anywhere on the computer, with or without a current folder. This must not change the current folder.
+
+**5.9** Standalone files must work like any other open file. Only features that use the whole folder, such as searching it, leave them out.
+
+**5.10** The tab of a standalone file must show the name of the file's folder, so files with the same name can be told apart.
+
 ## 6. Working side by side
 
 **6.1** The user must be able to divide the workspace into up to four [tab groups](UITerminology.md#workspace-editing-area), in up to two rows and two columns. Each group has its own tabs.

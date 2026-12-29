@@ -30,6 +30,10 @@ export function OpenFolder(arg1) {
   return window['go']['main']['App']['OpenFolder'](arg1);
 }
 
+export function PickFile() {
+  return window['go']['main']['App']['PickFile']();
+}
+
 export function PickFolder() {
   return window['go']['main']['App']['PickFolder']();
 }

@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith), 5 (test waits and leftovers) and 6 (docs) are done. So is step 7 (behavior issues found while writing the requirements). Still open: checking Windows and macOS ("Other platforms" in step 2), and step 8 (opening a file without its folder).
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith), 5 (test waits and leftovers) and 6 (docs) are done. So are steps 7 (behavior issues found while writing the requirements) and 8 (opening a file without its folder). Still open: checking Windows and macOS ("Other platforms" in step 2).
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -256,17 +256,17 @@ Reading the code for `Requirements.md` turned up these. None of them come from t
 
 ## 8. Open a single USFM file without its folder
 
-Today the only way to open a file is to open its folder first. The user should be able to open and edit one USFM file on its own, whether or not a Bible folder is open.
+Before this step, the only way to open a file was to open its folder first. The user should be able to open and edit one USFM file on its own, whether or not a Bible folder is open.
 
 A file opened this way is a **standalone file**. It won't benefit from future checks against the other books, such as whether a reference points to a real verse. That is accepted.
 
-- [ ] **Add an "Open file" button** that shows the system's file dialog, limited to `.usfm` and `.sfm` files. It must work with no folder open. Suggested place: next to "Open new folder" in the folder selector. Also consider Ctrl+O.
-- [ ] **Open the file in a tab of the active tab group,** like any other file. Editing, preview, errors, saving and the unsaved changes dialog should work the same. The current folder, the file list and the recent folders must not change.
-- [ ] **Treat a file from the open folder as a normal file.** If the chosen file is in the current folder, it must behave as if it was clicked in the file list, so the same file never has two separate copies being edited. Tabs are already matched by full path, so this should mostly work; check it on Windows, where the same path can be written in different ways.
-- [ ] **Show which files are standalone.** Two tabs can now have the same file name but come from different folders, for example two copies of `GEN.usfm`. Show the full path when pointing at a tab, and consider a small mark on standalone ones.
-- [ ] **Decide what a standalone file is when the folder changes.** Tabs stay open when the user switches folders, so a file can become standalone, or stop being it. Suggested: work it out from the current folder each time instead of storing it with the tab.
-- [ ] **Leave standalone files out of folder features.** The folder search covers only the current folder, as now. Future checks between books must skip standalone files, without reporting the missing books as errors.
-- [ ] **Add tests, and update `Requirements.md`:** a requirement for opening a standalone file, and the wording of section 3, which assumes a folder.
+- [x] **Add an "Open file" button** that shows the system's file dialog, limited to `.usfm` and `.sfm` files. It must work with no folder open. Suggested place: next to "Open new folder" in the folder selector. Also consider Ctrl+O. _Done:_ The button is there, and Ctrl+O (Cmd+O on a Mac) does the same.
+- [x] **Open the file in a tab of the active tab group,** like any other file. Editing, preview, errors, saving and the unsaved changes dialog should work the same. The current folder, the file list and the recent folders must not change. _Done:_ It goes through the same code as a click in the file list, so nothing else had to change.
+- [x] **Treat a file from the open folder as a normal file.** If the chosen file is in the current folder, it must behave as if it was clicked in the file list, so the same file never has two separate copies being edited. Tabs are already matched by full path, so this should mostly work; check it on Windows, where the same path can be written in different ways. _Done:_ The backend asks the system whether the chosen file is one of the files in the current folder, and if so uses the path from the file list. This handles upper and lower case on Windows, and links. Tested with a link on Linux; not yet tried on Windows.
+- [x] **Show which files are standalone.** Two tabs can now have the same file name but come from different folders, for example two copies of `GEN.usfm`. Show the full path when pointing at a tab, and consider a small mark on standalone ones. _Done:_ Pointing at a tab shows the full path. A standalone tab shows its folder name in gray after the file name, also in the tab list dropdown and in the dialogs, so the user knows which `GEN.usfm` is meant.
+- [x] **Decide what a standalone file is when the folder changes.** Tabs stay open when the user switches folders, so a file can become standalone, or stop being it. Suggested: work it out from the current folder each time instead of storing it with the tab. _Done:_ As suggested.
+- [x] **Leave standalone files out of folder features.** The folder search covers only the current folder, as now. Future checks between books must skip standalone files, without reporting the missing books as errors. _Done:_ The search still covers only the current folder. There are no checks between books yet; they can use the same list of standalone files.
+- [x] **Add tests, and update `Requirements.md`:** a requirement for opening a standalone file, and the wording of section 3, which assumes a folder. _Done:_ Added tests for the UI and the backend, and requirements 5.8 to 5.10. Section 3 is still right, since it is only about folders.
 
 Possible later, not part of this step: a list of recent files, dropping a file onto the window, and opening a file with SwordSmith from the system's file manager.
 

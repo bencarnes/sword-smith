@@ -17,6 +17,8 @@ export function LoadSettings():Promise<session.ApplicationSettings>;
 
 export function OpenFolder(arg1:string):Promise<void>;
 
+export function PickFile():Promise<main.FileEntry>;
+
 export function PickFolder():Promise<void>;
 
 export function ReadFile(arg1:string):Promise<string>;
