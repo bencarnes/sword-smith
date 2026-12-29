@@ -1,6 +1,6 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
-  "name": "sword-smith",
+  "name": "SwordSmith",
   "outputfilename": "SwordSmith",
   "frontend:install": "bun install --frozen-lockfile",
   "frontend:build": "bun run build",
