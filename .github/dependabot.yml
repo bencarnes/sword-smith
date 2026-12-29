@@ -1,0 +1,15 @@
+# Opens a pull request when the actions used in .github/workflows have a new
+# version. They are pinned to commits, so they don't update by themselves.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # Skip brand-new releases, so a hacked one has time to be noticed.
+    cooldown:
+      default-days: 7
+    # One pull request for all of them.
+    groups:
+      actions:
+        patterns: ["*"]
