@@ -51,8 +51,6 @@ From the repository root (works on Windows, macOS, and Linux):
 bun build.ts
 ```
 
-The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around it for POSIX shells.
-
 This installs the locked dependencies, then in parallel: type-checks all the TypeScript, runs the UI tests, runs `go vet` and `go test` in `usfm-parser-go/`, and bundles the app frontend before running `go vet` and `go test` in `app/`.
 
 npm install scripts are disabled (`app/frontend/bunfig.toml`), because they let any dependency run code on your machine.

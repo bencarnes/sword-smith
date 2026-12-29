@@ -1,6 +1,6 @@
 import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
-registerDomTestHooks({ flushTimers: true });
+registerDomTestHooks();
 import { describe, expect, it } from "bun:test";
 import { render, waitFor } from "./testing-react.ts";
 import { UsfmPreview } from "../src/components/usfm-preview/UsfmPreview.js";

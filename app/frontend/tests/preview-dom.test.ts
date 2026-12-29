@@ -1,6 +1,6 @@
 import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
-registerDomTestHooks({});
+registerDomTestHooks();
 import { describe, expect, it } from "bun:test";
 import {
   applyPreviewHtml,

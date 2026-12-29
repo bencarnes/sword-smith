@@ -1,17 +1,10 @@
 import { afterEach } from "bun:test";
 import { cleanup } from "./testing-react.ts";
 
-type DomTestHookOptions = {
-  /** Wait for CodeMirror / React timers to finish before unmounting. */
-  flushTimers?: boolean;
-};
-
-/** Unmount React trees between tests in the current module. */
-export function registerDomTestHooks(options: DomTestHookOptions = {}): void {
-  afterEach(async () => {
-    if (options.flushTimers) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-    cleanup();
-  });
+/**
+ * Unmount React trees between tests in the current module. Components clear
+ * their timers when they unmount, so there is nothing to wait for.
+ */
+export function registerDomTestHooks(): void {
+  afterEach(cleanup);
 }

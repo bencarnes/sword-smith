@@ -29,7 +29,7 @@ This repository ("sword-smith") contains tools for processing USFM (Unified Stan
 
 | Task | Command | Where |
 |------|---------|-------|
-| Check + test everything | `bun build.ts` (`./build.sh` wraps it) | repo root |
+| Check + test everything | `bun build.ts` | repo root |
 | Install dependencies | `bun install` | `app/frontend/` |
 | Type-check TS (TypeScript 7) | `bun run check` | `app/frontend/` |
 | Test TS | `bun run test`, or `bun test <path>` for some files | `app/frontend/` (`bunfig.toml` preloads the DOM, and is only read there) |
@@ -37,7 +37,7 @@ This repository ("sword-smith") contains tools for processing USFM (Unified Stan
 | Vet/test Go | `go vet ./...` / `go test ./...` | `usfm-parser-go/` (also `app/`) |
 | Engine race suite | `go test -race ./engine/` | `usfm-parser-go/` |
 | Build the CLI | `go build ./cmd/usfm` | `usfm-parser-go/` |
-| Build the desktop app | `bun app/build.ts` (`app/build.sh` wraps it) | repo root (auto-adds `-tags webkit2_41` when WebKitGTK 4.0 is absent) |
+| Build the desktop app | `bun app/build.ts` | repo root (auto-adds `-tags webkit2_41` when WebKitGTK 4.0 is absent) |
 | Run the app in dev mode | `wails dev -tags webkit2_41` | `app/` (tag required on distros without WebKitGTK 4.0, e.g. Debian 13+; plain `wails dev` fails with "webkit2gtk-4.0 not found") |
 | Regenerate Wails JS bindings | `wails generate module` | `app/` (after changing bound Go types/methods) |
 
@@ -50,4 +50,4 @@ This repository ("sword-smith") contains tools for processing USFM (Unified Stan
 - TypeScript sources use `.js` extensions in relative imports; Bun, Vite and TypeScript resolve them to the `.ts` files.
 - Language features (diagnostics, highlighting, completions, preview) flow through the `UsfmLanguageClient` protocol (`app/frontend/src/language-service/protocol.ts`). In SwordSmith it is backed by the Go engine over Wails bindings (`app/frontend/src/app/language-client.ts`); without an injected client, components fall back to an inert stub (`createStubLanguageClient`, `language-service/stub-client.ts`): it tracks documents but returns no diagnostics, tokens or completions, derives structure from the `src/model` text scans, and previews the escaped source. Tests that assert on highlighting or diagnostics inject the regex-based fake in `app/frontend/tests/fake-language-client.ts`.
 - Editor views showing the same file share one client document via `createDocumentSessionManager` (`app/frontend/src/language-service/document-sessions.ts`), keyed by file id: edits forward to the client once and to sibling views synchronously (annotated CodeMirror transactions, excluded from the sibling's undo history); the `UsfmShell` owns the manager. Editors without a manager get a private document.
-- React tests use happy-dom (`tests/dom-setup.ts`, `tests/testing-react.ts`, `tests/dom-test-hooks.ts`). CodeMirror-heavy suites pass `flushTimers: true` to `registerDomTestHooks()` so pending timers finish before unmount.
+- React tests use happy-dom (`tests/dom-setup.ts`, `tests/testing-react.ts`, `tests/dom-test-hooks.ts`). Suites that render components call `registerDomTestHooks()` to unmount them after each test. Components must clear their own timers on unmount; the tests do not wait for them.

@@ -393,7 +393,7 @@ Run these from `app/frontend/`:
 | `bun run test` | Run all the tests (happy-dom + Testing Library) |
 | `bun run lint` | Lint sources, tests and build scripts |
 
-React component tests import `./testing-react.ts`, which registers happy-dom before Loading Library. CodeMirror-heavy suites call `registerDomTestHooks({ flushTimers: true })`.
+React component tests import `./testing-react.ts`, which registers happy-dom before Testing Library loads. They call `registerDomTestHooks()` to unmount components after each test.
 
 ### Project Structure
 

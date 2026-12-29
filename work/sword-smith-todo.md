@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder) and 4 (rename to SwordSmith) are done, except for checking Windows and macOS. Steps 5 and 6 have not been started.
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith) and 5 (test waits and leftovers) are done, except for checking Windows and macOS. Step 6 has not been started.
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -230,8 +230,8 @@ The `usfm-parser-go` module keeps its name.
 
 ## 5. Remove the test waits and leftovers
 
-- [ ] **Remove the fixed 200ms wait after each test.** The shared test setup (`deno-test-setup.ts` today) applies it to 48 tests across 6 files, about 9.6s of sleeping in total, and 25 of those tests are in `UsfmShell`. All tests passed without it in one Bun run, but clean up the pending timers properly rather than just deleting it, or tests may become flaky.
-- [ ] **Remove the `.sh` wrappers** if the package scripts make them redundant.
+- [x] **Remove the fixed 200ms wait after each test.** The shared test setup (`deno-test-setup.ts` today) applies it to 48 tests across 6 files, about 9.6s of sleeping in total, and 25 of those tests are in `UsfmShell`. All tests passed without it in one Bun run, but clean up the pending timers properly rather than just deleting it, or tests may become flaky. _Done: removed. No timer cleanup was missing: a trace of every timer found 43 tests with timers still running at the end, and unmounting cleared all of them. Without the wait, all 179 tests passed in 9 of 9 full runs, 3 of them under heavy CPU load. On their own the UI tests now take 5–8s, down from 10–13s; inside `bun build.ts`, which runs other steps at the same time, about 12s, down from 14–19s._
+- [x] **Remove the `.sh` wrappers** if the package scripts make them redundant. _Done: removed both; they only ran `bun build.ts`._
 
 ## 6. Clean up the docs
 

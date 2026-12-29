@@ -600,7 +600,7 @@ go test -race ./engine/  # the engine suite is designed to pass under -race
 go build ./cmd/usfm
 ```
 
-Both `go vet` and `go test` also run as part of the repo-root `./build.sh`.
+Both `go vet` and `go test` also run as part of `bun build.ts` at the repo root.
 
 ## Testing
 

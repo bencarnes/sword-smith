@@ -95,8 +95,6 @@ From the repository root (works on Windows, macOS, and Linux; requires [Bun 1.5+
 bun app/build.ts
 ```
 
-The build logic lives in `build.ts`; `./build.sh` is a thin wrapper around it for POSIX shells.
-
 Or manually:
 
 ```bash

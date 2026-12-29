@@ -1,6 +1,6 @@
 import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
-registerDomTestHooks({ flushTimers: true });
+registerDomTestHooks();
 import { describe, expect, it } from "bun:test";
 import { useState } from "react";
 import { EditorView } from "@codemirror/view";
