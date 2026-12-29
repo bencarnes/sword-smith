@@ -1,5 +1,7 @@
 export interface UnsavedChangesDialogProps {
   readonly fileName: string;
+  /** Why the last attempt to save from this dialog failed, if it did. */
+  readonly saveError?: string;
   readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly onCancel: () => void;
@@ -8,6 +10,7 @@ export interface UnsavedChangesDialogProps {
 /** Modal prompt when closing a tab or the app with unsaved editor changes. */
 export function UnsavedChangesDialog({
   fileName,
+  saveError,
   onSave,
   onDiscard,
   onCancel,
@@ -41,6 +44,15 @@ export function UnsavedChangesDialog({
         >
           Do you want to save changes to <span className="font-medium">{fileName}</span> before closing?
         </p>
+        {saveError ? (
+          <p
+            role="alert"
+            className="mt-3 break-words text-sm text-red-700 dark:text-red-400"
+            data-testid="unsaved-changes-error"
+          >
+            The file could not be saved: {saveError}
+          </p>
+        ) : null}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"

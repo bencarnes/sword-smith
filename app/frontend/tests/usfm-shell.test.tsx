@@ -460,6 +460,83 @@ describe("UsfmShell", () => {
     });
   });
 
+  describe("when a file cannot be saved", () => {
+    /** Open A.usfm and edit it. While `failure.reason` is set, writing the file fails. */
+    async function openEditedFile(failure: { reason: string | null }) {
+      const written: string[] = [];
+      const shellRef = createRef<UsfmShellHandle>();
+      const host = makeHost([{ id: "f://a", name: "A.usfm", usfm: "\\id GEN\n\\c 1\n\\p\n\\v 1 hi" }]);
+      host.writeFile = async (_id, content) => {
+        // Wails rejects with a plain string.
+        if (failure.reason) return Promise.reject(failure.reason);
+        written.push(content);
+      };
+      render(<UsfmShell ref={shellRef} host={host} />);
+      fireEvent.click(await screen.findByTestId("usfm-shell-file-A.usfm"));
+      const editor = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>(".cm-editor");
+        expect(el).toBeTruthy();
+        return el!;
+      });
+      const view = EditorView.findFromDOM(editor)!;
+      view.dispatch({ changes: { from: view.state.doc.length, insert: " more" } });
+      // No wait for the text to reach the workspace: saving must use the live editor text.
+      await waitFor(() => expect(shellRef.current!.hasUnsavedChanges()).toBe(true));
+      return { view, written, shell: shellRef.current! };
+    }
+
+    it("shows the reason and keeps the changes after a normal save", async () => {
+      const failure: { reason: string | null } = { reason: "open A.usfm: permission denied" };
+      const { view, written, shell } = await openEditedFile(failure);
+
+      fireEvent.click(screen.getByRole("button", { name: /^save/i }));
+      const dialog = await screen.findByTestId("save-failed-dialog");
+      expect(dialog.textContent).toContain("A.usfm could not be saved");
+      expect(dialog.textContent).toContain("permission denied");
+      expect(shell.hasUnsavedChanges()).toBe(true);
+      expect(view.state.doc.toString()).toEndWith(" more");
+
+      fireEvent.click(screen.getByTestId("save-failed-close"));
+      expect(screen.queryByTestId("save-failed-dialog")).toBeNull();
+
+      failure.reason = null;
+      fireEvent.click(screen.getByRole("button", { name: /^save/i }));
+      await waitFor(() => expect(shell.hasUnsavedChanges()).toBe(false));
+      expect(written).toHaveLength(1);
+      expect(written[0]).toEndWith(" more");
+    });
+
+    it("keeps asking when saving fails while closing a tab, then saves once", async () => {
+      const failure: { reason: string | null } = { reason: "disk full" };
+      const { written } = await openEditedFile(failure);
+
+      fireEvent.click(screen.getByRole("button", { name: /close tab \(unsaved/i }));
+      fireEvent.click(await screen.findByTestId("unsaved-changes-save"));
+      expect((await screen.findByTestId("unsaved-changes-error")).textContent).toContain("disk full");
+      expect(screen.getByRole("tab", { name: /A\.usfm/i })).toBeTruthy();
+
+      failure.reason = null;
+      fireEvent.click(screen.getByTestId("unsaved-changes-save"));
+      await waitFor(() => expect(screen.queryByRole("tab", { name: /A\.usfm/i })).toBeNull());
+      expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
+      expect(written).toHaveLength(1);
+      expect(written[0]).toEndWith(" more");
+    });
+
+    it("does not let the app exit after a failed save, until the user decides", async () => {
+      const { shell, written } = await openEditedFile({ reason: "disk full" });
+
+      const exit = shell.confirmExit();
+      fireEvent.click(await screen.findByTestId("unsaved-changes-save"));
+      await screen.findByTestId("unsaved-changes-error");
+      fireEvent.click(screen.getByTestId("unsaved-changes-cancel"));
+
+      await expect(exit).resolves.toBe(false);
+      expect(shell.hasUnsavedChanges()).toBe(true);
+      expect(written).toHaveLength(0);
+    });
+  });
+
   it("reports no unsaved changes when all tabs are clean", async () => {
     const shellRef = createRef<UsfmShellHandle>();
     const host = makeHost([

@@ -166,6 +166,8 @@ The **active file** is the file whose tab is showing in the active tab group.
 
 **11.4** When the user closes the app, it must offer the same choices for each file with unsaved changes. Canceling must keep the app open.
 
+**11.5** If a file cannot be saved, the app must say so and give the reason. The changes must stay in the open tab.
+
 ## 12. Finding text in one file
 
 **12.1** The user must be able to find text in the open file, using the [find bar](UITerminology.md#editor-and-preview), and move between the matches.

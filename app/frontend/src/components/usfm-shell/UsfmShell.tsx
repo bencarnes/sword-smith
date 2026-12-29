@@ -33,6 +33,7 @@ import {
   type UsfmWorkspaceModel,
   type WorkspaceGridDimension,
 } from "../usfm-workspace/workspace-model.js";
+import { SaveFailedDialog } from "./save-failed-dialog.js";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog.js";
 import { SettingsProvider } from "../settings-pane/settings-context.js";
 import { FileBrowser } from "./file-browser.js";
@@ -88,6 +89,11 @@ type PendingAppClose = {
 };
 
 type PendingClose = PendingTabClose | PendingAppClose;
+
+/** The message of a failed host call. Wails rejects with plain strings, not Error objects. */
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 type SidebarTab = "files" | "search";
 type BottomTab = "errors";
@@ -156,9 +162,18 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
   const [closePrompt, setClosePrompt] = useState<{
     readonly fileName: string;
     readonly pending: PendingClose;
+    readonly saveError?: string;
+  } | null>(null);
+  const [saveFailure, setSaveFailure] = useState<{
+    readonly fileName: string;
+    readonly reason: string;
   } | null>(null);
   const closeChoiceRef = useRef<((choice: UnsavedCloseChoice) => void) | null>(null);
 
+  /**
+   * Ask what to do with a tab's unsaved changes. "save" means the dialog has
+   * already saved the file; it stays open for as long as saving fails.
+   */
   const askUnsavedClose = useCallback((fileName: string, pending: PendingClose) => {
     return new Promise<UnsavedCloseChoice>((resolve) => {
       closeChoiceRef.current = resolve;
@@ -172,11 +187,13 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     setClosePrompt(null);
   }, []);
 
+  /** Save a tab's file. Rejects, leaving the tab unsaved, when the host cannot write it. */
   const saveTabById = useCallback(
     async (tabId: string, valueOverride?: string) => {
       const tab = modelRef.current.tabsById[tabId];
       if (!tab || tab.kind === "settings") return;
-      const body = valueOverride ?? tab.value;
+      // `tab.value` lags behind typing, so prefer the live editor text.
+      const body = valueOverride ?? documentReadersRef.current.get(tabId)?.() ?? tab.value;
       if (host.writeFile) {
         await host.writeFile(tab.fileId, body);
       }
@@ -191,7 +208,10 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
 
   const handleSaveTab = useCallback(
     (tabId: string, value: string) => {
-      void saveTabById(tabId, value);
+      saveTabById(tabId, value).catch((error: unknown) => {
+        const fileName = modelRef.current.tabsById[tabId]?.fileName ?? "The file";
+        setSaveFailure({ fileName, reason: errorText(error) });
+      });
     },
     [saveTabById],
   );
@@ -210,11 +230,10 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       void (async () => {
         const choice = await askUnsavedClose(tab.fileName, { kind: "tab", groupId, tabId });
         if (choice === "cancel") return;
-        if (choice === "save") await saveTabById(tabId);
         closeTabNow(groupId, tabId);
       })();
     },
-    [askUnsavedClose, closeTabNow, saveTabById],
+    [askUnsavedClose, closeTabNow],
   );
 
   // Close a batch of tabs from one group (the "Close Others" / "Close All" tab menu actions),
@@ -228,12 +247,11 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
           if (!tab || tab.kind === "settings" || !tab.dirty) continue;
           const choice = await askUnsavedClose(tab.fileName, { kind: "tab", groupId, tabId });
           if (choice === "cancel") return;
-          if (choice === "save") await saveTabById(tabId);
         }
         setModel((p) => workspaceCloseTabs(p, groupId, tabIds));
       })();
     },
-    [askUnsavedClose, saveTabById],
+    [askUnsavedClose],
   );
 
   const handleCloseOtherTabs = useCallback(
@@ -269,11 +287,10 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       }
       const choice = await askUnsavedClose(tab.fileName, { kind: "app", remainingTabIds: remaining });
       if (choice === "cancel") return false;
-      if (choice === "save") await saveTabById(tabId);
       remaining = remaining.slice(1);
     }
     return true;
-  }, [askUnsavedClose, saveTabById]);
+  }, [askUnsavedClose]);
 
   useImperativeHandle(
     ref,
@@ -827,20 +844,30 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       {closePrompt ? (
         <UnsavedChangesDialog
           fileName={closePrompt.fileName}
+          saveError={closePrompt.saveError}
           onCancel={() => finishClosePrompt("cancel")}
           onDiscard={() => finishClosePrompt("discard")}
           onSave={() => {
             const pending = closePrompt.pending;
             void (async () => {
-              if (pending.kind === "tab") {
-                await saveTabById(pending.tabId);
-              } else {
-                const tabId = pending.remainingTabIds[0];
+              const tabId = pending.kind === "tab" ? pending.tabId : pending.remainingTabIds[0];
+              try {
                 if (tabId) await saveTabById(tabId);
+              } catch (error) {
+                // Keep asking, unless the user has already answered this prompt.
+                setClosePrompt((p) => (p?.pending === pending ? { ...p, saveError: errorText(error) } : p));
+                return;
               }
               finishClosePrompt("save");
             })();
           }}
+        />
+      ) : null}
+      {saveFailure ? (
+        <SaveFailedDialog
+          fileName={saveFailure.fileName}
+          reason={saveFailure.reason}
+          onClose={() => setSaveFailure(null)}
         />
       ) : null}
       </div>

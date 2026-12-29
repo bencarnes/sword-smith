@@ -48,7 +48,8 @@ export interface UsfmShellHost extends SettingsHost {
   readFilePickerHeader?(fileId: string): Promise<string | null>;
   /**
    * Persist edited USFM for a file. When provided, the shell saves on explicit user action
-   * (toolbar Save or Ctrl+S) instead of auto-saving on every edit.
+   * (toolbar Save or Ctrl+S) instead of auto-saving on every edit. Reject when the file cannot
+   * be written: the shell shows the reason and keeps the changes.
    */
   writeFile?(fileId: string, content: string): Promise<void>;
 }
