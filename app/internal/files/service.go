@@ -55,13 +55,9 @@ func (s *Service) ReadPickerHeader(path string) (string, error) {
 
 	scanner := bufio.NewScanner(file)
 	lines := make([]string, 0, 16)
-	nonEmpty := false
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		if strings.TrimSpace(line) != "" {
-			nonEmpty = true
-		}
 		if chapterLinePattern.MatchString(line) {
 			break
 		}
@@ -71,15 +67,7 @@ func (s *Service) ReadPickerHeader(path string) (string, error) {
 		return "", err
 	}
 
-	if !nonEmpty {
-		return "", nil
-	}
-
-	header := strings.Join(lines, "\n")
-	if strings.TrimSpace(header) == "" {
-		return "\\p\n", nil
-	}
-	return header, nil
+	return strings.Join(lines, "\n"), nil
 }
 
 func (s *Service) Write(path string, content []byte) error {

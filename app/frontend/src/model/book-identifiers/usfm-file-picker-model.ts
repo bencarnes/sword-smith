@@ -41,7 +41,7 @@ export interface UsfmFilePickerGroups {
   readonly other: readonly UsfmFilePickerFile[];
   /**
    * Non-standard entries: a non-empty `\\id` code not in the USFM standard list, **or**
-   * a missing/empty `\\id` (non-empty USFM with no book code).
+   * no book code at all, which includes blank files.
    */
   readonly nonStandard: readonly UsfmFilePickerFile[];
 }
@@ -57,7 +57,7 @@ function compareFilePickerRows(a: UsfmFilePickerFile, b: UsfmFilePickerFile): nu
  * Groups files for the USFM file picker control by each file's `\\id` code
  * (read with a lightweight text scan). Standard `\\id` codes are split into
  * Old Testament, New Testament, and other; non-standard rows include unknown `\\id` codes, an
- * empty `\\id` line, or **no** `\\id` at all (non-empty USFM).
+ * empty `\\id` line, or **no** `\\id` at all, as in a blank file.
  * Labels are always the supplied {@link UsfmFilePickerFileInput.name} — table-of-contents
  * markers are not used. Multiple files with the same standard `\\id` (for example two
  * `GEN.usfm` copies) each appear as separate rows, ordered by the book table, then file
@@ -72,8 +72,6 @@ export function buildUsfmFilePickerGroups(
   const nonStandard: UsfmFilePickerFile[] = [];
 
   for (const file of files) {
-    if (!file.usfm.trim()) continue;
-
     const code = normalizeUsfmBookCode(scanUsfmBookCode(file.usfm) ?? "");
     const meta = code && isStandardUsfmBookIdentifier(code)
       ? getStandardUsfmBookIdentifier(code)

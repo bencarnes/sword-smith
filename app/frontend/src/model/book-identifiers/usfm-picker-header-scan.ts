@@ -46,12 +46,7 @@ export function finalizeUsfmPickerHeaderScan(state: UsfmPickerHeaderScanState): 
     return { headerUsfm: "", isNonempty: false };
   }
 
-  let headerUsfm = state.lines.join("\n");
-  if (headerUsfm.trim().length === 0) {
-    // File has body but no pre-chapter metadata (for example starts with `\c`).
-    headerUsfm = "\\p\n";
-  }
-  return { headerUsfm, isNonempty: true };
+  return { headerUsfm: state.lines.join("\n"), isNonempty: true };
 }
 
 /** Scan a full in-memory USFM string line by line (fallback when hosts lack streaming reads). */

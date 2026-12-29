@@ -23,7 +23,7 @@ describe("scanUsfmPickerHeaderFromText", () => {
   it("indexes files that start with a chapter marker without reading the body", () => {
     const full = "\\c 1\n\\p\n\\v 1 Only chapter body.";
     const scanned = scanUsfmPickerHeaderFromText(full);
-    expect(scanned.headerUsfm).toBe("\\p\n");
+    expect(scanned.headerUsfm).toBe("");
     const fromFull = buildUsfmFilePickerGroups([
       { id: "a", name: "A.usfm", usfm: full },
     ]);

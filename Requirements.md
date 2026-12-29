@@ -68,7 +68,7 @@ A **standard book** is one whose book code is in the official USFM list. The lis
 
 **4.4** Standard books must be in the official USFM order, whatever their files are called.
 
-**4.5** A file with text but no book code, or with an unknown one, must still be listed, in the last group.
+**4.5** A file with no book code, or with an unknown one, must still be listed, in the last group. This includes empty files.
 
 ## 5. Opening files in tabs
 

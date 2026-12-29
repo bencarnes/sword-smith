@@ -508,6 +508,34 @@ describe("UsfmShell", () => {
     }
   });
 
+  it("lists a blank file and lets the user write in it", async () => {
+    const writeLog: { id: string; content: string }[] = [];
+    const host = makeHost(
+      [
+        { id: "f://a", name: "blank.usfm", usfm: "" },
+        { id: "f://b", name: "GEN.usfm", usfm: "\\id GEN\n\\c 1\n\\p\n\\v 1 hi" },
+      ],
+      undefined,
+      writeLog,
+    );
+    render(<UsfmShell host={host} />);
+    const blank = await screen.findByTestId("usfm-shell-file-blank.usfm");
+    const genesis = screen.getByTestId("usfm-shell-file-GEN.usfm");
+    expect(genesis.compareDocumentPosition(blank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(blank);
+    const editor = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".cm-editor");
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    EditorView.findFromDOM(editor)!.dispatch({ changes: { from: 0, insert: "\\id EXO" } });
+    const save = await screen.findByRole("button", { name: /^save/i });
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(writeLog).toEqual([{ id: "f://a", content: "\\id EXO" }]));
+  });
+
   it("explains why a file cannot be opened, and skips it when searching", async () => {
     const host = makeHost([
       { id: "f://a", name: "A.usfm", usfm: "\\id GEN\n\\c 1\n\\p\n\\v 1 light" },

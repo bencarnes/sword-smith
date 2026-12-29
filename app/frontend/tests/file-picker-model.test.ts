@@ -117,7 +117,7 @@ describe("buildUsfmFilePickerGroups", () => {
     expect(groups.newTestament.at(-1)!.code).toBe("REV");
     expect(groups.other.map((r) => `${r.fileId}:${r.code}`)).toEqual(["lower:TOB"]);
     expect(groups.nonStandard.map((r) => `${r.fileId}:${r.code}`).sort()).toEqual(
-      ["custom:ZZZ", "empty-id:", "no-id:"],
+      ["blank:", "custom:ZZZ", "empty-id:", "no-id:"],
     );
   });
 });
