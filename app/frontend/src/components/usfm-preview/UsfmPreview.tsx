@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { UsfmLanguageClient } from "../../language-service/protocol.js";
 import { sharedStubLanguageClient } from "../../language-service/stub-client.js";
+import { noteAtTarget, NotePopup, type HoveredNote } from "./note-popup.js";
 import { applyPreviewHtml, type PreviewChunks } from "./preview-dom.js";
 
 export interface UsfmPreviewProps {
@@ -38,6 +39,7 @@ export interface UsfmPreviewProps {
 
 /**
  * Read-only preview of USFM as continuous scripture HTML (similar to a Bible app).
+ * Pointing at a note's symbol shows the note's text.
  * Style the output via the `usfm-*` CSS class hooks (see `src/styles.css`).
  */
 export const UsfmPreview = memo(function UsfmPreview({
@@ -51,6 +53,8 @@ export const UsfmPreview = memo(function UsfmPreview({
 }: UsfmPreviewProps) {
   const [renderValue, setRenderValue] = useState(value);
   const [html, setHtml] = useState("");
+  const [hoveredNote, setHoveredNote] = useState<HoveredNote | null>(null);
+  const dismissNote = useCallback(() => setHoveredNote(null), []);
   const generationRef = useRef(0);
   const hostRef = useRef<HTMLDivElement>(null);
   const chunksRef = useRef<PreviewChunks | null>(null);
@@ -65,6 +69,7 @@ export const UsfmPreview = memo(function UsfmPreview({
     const host = hostRef.current;
     if (!host || !html) return;
     chunksRef.current = applyPreviewHtml(host, html, chunksRef.current);
+    setHoveredNote(null); // its symbol may be gone
     onRenderedRef.current?.();
   }, [html]);
 
@@ -101,5 +106,15 @@ export const UsfmPreview = memo(function UsfmPreview({
 
   // Trusted HTML: renderPreview escapes all user-supplied text; it is
   // applied in the effect above, chunk-diffed against the previous render.
-  return <div ref={hostRef} className={`usfm-preview-root ${className ?? ""}`} />;
+  return (
+    <>
+      <div
+        ref={hostRef}
+        className={`usfm-preview-root ${className ?? ""}`}
+        onMouseOver={(e: MouseEvent) => setHoveredNote(noteAtTarget(e.target))}
+        onMouseLeave={dismissNote}
+      />
+      {hoveredNote ? <NotePopup note={hoveredNote} onDismiss={dismissNote} /> : null}
+    </>
+  );
 });

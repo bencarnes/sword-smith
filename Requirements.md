@@ -138,7 +138,7 @@ The **active file** is the file whose tab is showing in the active tab group.
 
 **9.1** The preview must show headings, paragraphs, poetry, tables, chapter numbers and verse numbers, each with a suitable layout.
 
-**9.2** The preview must show where each footnote and cross-reference is, but not its text.
+**9.2** The preview must show a symbol where each footnote and cross-reference is. Pointing at the symbol must show its text.
 
 **9.3** The preview must update by itself shortly after the user stops typing.
 

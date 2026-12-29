@@ -186,6 +186,7 @@ func splitRunByVerses(run []Block) []Block {
 		for i, s := range block.Segments {
 			if current == nil || (s.Kind == SegVerse && len(current.Segments) > 0) {
 				if current != nil {
+					current.Segments = trimSegments(current.Segments)
 					out = append(out, *current)
 				}
 				current = &Block{Kind: BlockLine, Marker: block.Marker, Flow: block.Flow}
@@ -361,27 +362,72 @@ func paragraphFlow(marker string, cat grammar.MarkerCategory) LineFlow {
 	return FlowProse
 }
 
+// buildSegments builds the inline content of a block, note or table cell,
+// without spaces at its ends.
 func buildSegments(nodes []*usfm.Node) []Segment {
+	return trimSegments(inlineSegments(nodes))
+}
+
+// inlineSegments builds inline segments, keeping the single spaces between
+// them: in `the \nd Lord\nd* said`, the spaces around "Lord" are in the text
+// before and after the styled span.
+func inlineSegments(nodes []*usfm.Node) []Segment {
 	out := []Segment{}
 	for _, node := range nodes {
 		piece, ok := nodeToSegment(node)
 		if !ok {
 			continue
 		}
-		if piece.Kind == SegText && len(out) > 0 && out[len(out)-1].Kind == SegText {
+		if piece.Kind == SegText && len(out) > 0 {
 			prev := &out[len(out)-1]
-			prev.Text = normalizeSpaces(prev.Text + piece.Text)
-		} else {
-			out = append(out, piece)
+			switch prev.Kind {
+			case SegText:
+				prev.Text = collapseSpaces(prev.Text + piece.Text)
+				continue
+			case SegVerse:
+				// The verse number has its own margin.
+				piece.Text = strings.TrimPrefix(piece.Text, " ")
+				if piece.Text == "" {
+					continue
+				}
+			}
+		}
+		out = append(out, piece)
+	}
+	return out
+}
+
+// spanSegments builds the content of a marker such as \nd. The space after the
+// marker only separates it from its content, so it is dropped.
+func spanSegments(node *usfm.Node) []Segment {
+	return trimSegmentsStart(inlineSegments(node.Children))
+}
+
+func trimSegmentsStart(segments []Segment) []Segment {
+	if len(segments) > 0 && segments[0].Kind == SegText {
+		segments[0].Text = strings.TrimPrefix(segments[0].Text, " ")
+		if segments[0].Text == "" {
+			return segments[1:]
 		}
 	}
-	return mergeAdjacentText(out)
+	return segments
+}
+
+func trimSegments(segments []Segment) []Segment {
+	segments = trimSegmentsStart(segments)
+	if n := len(segments); n > 0 && segments[n-1].Kind == SegText {
+		segments[n-1].Text = strings.TrimSuffix(segments[n-1].Text, " ")
+		if segments[n-1].Text == "" {
+			return segments[:n-1]
+		}
+	}
+	return segments
 }
 
 func nodeToSegment(node *usfm.Node) (Segment, bool) {
 	switch node.Type {
 	case usfm.NodeText:
-		t := normalizeSpaces(node.Text)
+		t := collapseSpaces(node.Text)
 		if t == "" {
 			return Segment{}, false
 		}
@@ -389,7 +435,7 @@ func nodeToSegment(node *usfm.Node) (Segment, bool) {
 	case usfm.NodeVerse:
 		return Segment{Kind: SegVerse, Number: node.Number}, true
 	case usfm.NodeChar:
-		return Segment{Kind: SegStyled, Marker: node.Marker, Children: buildSegments(node.Children)}, true
+		return Segment{Kind: SegStyled, Marker: node.Marker, Children: spanSegments(node)}, true
 	case usfm.NodeNote:
 		return Segment{
 			Kind:     SegNote,
@@ -398,7 +444,7 @@ func nodeToSegment(node *usfm.Node) (Segment, bool) {
 			Children: buildSegments(node.Children),
 		}, true
 	case usfm.NodeRef:
-		return Segment{Kind: SegRef, Children: buildSegments(node.Children)}, true
+		return Segment{Kind: SegRef, Children: spanSegments(node)}, true
 	case usfm.NodeParagraph:
 		if grammar.IsParaMarker(node.Marker) {
 			return Segment{Kind: SegText, Text: " " + inlineParagraphFallback(node) + " "}, true
@@ -429,20 +475,23 @@ func inlineParagraphFallback(p *usfm.Node) string {
 	return normalizeSpaces(b.String())
 }
 
-func mergeAdjacentText(segments []Segment) []Segment {
-	merged := []Segment{}
-	for _, seg := range segments {
-		if seg.Kind == SegText && len(merged) > 0 && merged[len(merged)-1].Kind == SegText {
-			prev := &merged[len(merged)-1]
-			prev.Text = normalizeSpaces(prev.Text + seg.Text)
-		} else if seg.Kind == SegStyled || seg.Kind == SegNote || seg.Kind == SegRef {
-			seg.Children = mergeAdjacentText(seg.Children)
-			merged = append(merged, seg)
-		} else {
-			merged = append(merged, seg)
+// collapseSpaces turns every run of whitespace (JavaScript \s semantics) into
+// one space, including at the ends.
+func collapseSpaces(s string) string {
+	var b strings.Builder
+	inSpace := false
+	for _, r := range s {
+		if jsstr.IsSpace(r) {
+			if !inSpace {
+				b.WriteByte(' ')
+			}
+			inSpace = true
+			continue
 		}
+		inSpace = false
+		b.WriteRune(r)
 	}
-	return merged
+	return b.String()
 }
 
 // normalizeSpaces mirrors the TS normalizeSpaces: collapse every run of

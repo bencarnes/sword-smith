@@ -68,7 +68,7 @@ func TestBuildPreviewInlineFigure(t *testing.T) {
 		t.Fatalf("line blocks = %+v, want 1", lines)
 	}
 	segs := lines[0].Segments
-	if len(segs) != 4 || segs[1].Text != "A" || segs[3].Text != "B." ||
+	if len(segs) != 4 || segs[1].Text != "A " || segs[3].Text != " B." ||
 		segs[2].Kind != SegStyled || segs[2].Marker != "fig" ||
 		len(segs[2].Children) != 1 || segs[2].Children[0].Text != "[Figure: Map]" {
 		t.Errorf("segments = %+v, want verse, A, fig span [Figure: Map], B.", segs)
@@ -204,5 +204,34 @@ func TestRenderOmitsParseErrors(t *testing.T) {
 	html := Render("\\id GEN\n\\c 1\n\\p\n\\v 1 \\zzz bad", Options{})
 	if !strings.HasPrefix(html, `<article class="usfm-document"`) || strings.Contains(html, "<aside") {
 		t.Errorf("parse errors should not be rendered: %q", html)
+	}
+}
+
+// visibleText is the rendered text without markup and verse numbers.
+func visibleText(source string, opts Options) string {
+	html := Render(source, opts)
+	html = regexp.MustCompile(`(?s)^.*?<div class="usfm-chapter-body">`).ReplaceAllString(html, "")
+	html = regexp.MustCompile(`<sup[^>]*>[^<]*</sup>`).ReplaceAllString(html, "|")
+	return regexp.MustCompile(`<[^>]*>`).ReplaceAllString(html, "")
+}
+
+func TestRenderKeepsSpacesAroundInlineMarkup(t *testing.T) {
+	tests := []struct{ name, body, want string }{
+		{"styled words", `\v 1 The \nd Lord\nd* spoke (\nd God\nd*) to \it him\it* \bd now\bd*.`, `|The Lord spoke (God) to him now.`},
+		{"styled part of a word", `\v 1 un\it do\it*ne`, `|undone`},
+		{"nested", `\v 1 a \wj b \+nd c\+nd* d\wj* e`, `|a b c d e`},
+		{"note", `\v 1 sky\f + \fr 1:6 \ft Or \fqa a canopy \ft or \fqa a vault\ft ; also 7\f* between`, `|sky+1:6 Or a canopy or a vault; also 7 between`},
+		{"ref", `\v 1 see \ref John 1:1|JHN 1:1\ref* too`, `|see John 1:1 too`},
+		{"line breaks", "\\v 1 one\n\\nd two\\nd*\n  three  \n\\v 2 four", `|one two three |four`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := visibleText("\\id GEN\n\\c 1\n\\p\n"+tt.body, Options{}); got != tt.want {
+				t.Errorf("got  %q\nwant %q", got, tt.want)
+			}
+		})
+	}
+	if got := visibleText("\\id GEN\n\\c 1\n\\p\n\\v 1 The \\nd Lord\\nd*\n\\q1 spoke. \\v 2 Then", Options{VersePerLine: true}); got != "|The Lord spoke.|Then" {
+		t.Errorf("verse per line: %q", got)
 	}
 }

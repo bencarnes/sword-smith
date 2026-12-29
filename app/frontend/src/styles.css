@@ -131,8 +131,41 @@
   .usfm-preview-root .usfm-note {
     font-size: 0.75em;
     vertical-align: super;
+    cursor: help;
   }
+  .usfm-preview-root .usfm-note-caller {
+    /* The symbol is tiny; make it easier to point at. */
+    padding: 0.4em 0.3em;
+    margin: 0 -0.1em;
+    color: var(--usfm-accent);
+  }
+  /* Shown by NotePopup (note-popup.tsx) when pointing at the symbol. */
   .usfm-preview-root .usfm-note-body {
     display: none;
+  }
+
+  .usfm-note-popup {
+    position: fixed;
+    z-index: 50;
+    /* Without this, a popup near the right edge is squeezed before it can be moved left. */
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 8px));
+    padding: 0.4rem 0.6rem;
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--usfm-fg);
+    background-color: var(--usfm-surface);
+    border: 1px solid var(--usfm-border);
+    border-radius: 4px;
+    box-shadow: var(--usfm-shadow-popover);
+    /* Never gets in the way of pointing at the text under it. */
+    pointer-events: none;
+  }
+  .usfm-note-popup :is(.usfm-fr, .usfm-xo) {
+    font-weight: 600;
+  }
+  .usfm-note-popup :is(.usfm-fq, .usfm-fqa, .usfm-fk, .usfm-xq, .usfm-xk) {
+    font-style: italic;
   }
 }
