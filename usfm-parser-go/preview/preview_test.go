@@ -10,7 +10,7 @@ import (
 
 const multiVerse = "\\id GEN\n\\c 1\n\\p\n\\v 1 A. \\v 2 B."
 
-// --- ports of usfm-model/tests/publication-preview.test.ts ---
+// --- ported from the original TypeScript view model tests ---
 
 func buildFrom(t *testing.T, source string, opts Options) *Document {
 	t.Helper()
@@ -163,7 +163,7 @@ func TestBuildPreviewVersePerLineIgnoresParagraphs(t *testing.T) {
 	}
 }
 
-// --- ports of usfm-model/tests/render-preview-html.test.ts ---
+// --- ported from the original TypeScript HTML rendering tests ---
 
 func TestRenderEscapesUserText(t *testing.T) {
 	html := Render("\\id GEN\n\\c 1\n\\p\n\\v 1 <evil>", Options{})

@@ -7,7 +7,7 @@ import (
 	usfm "github.com/usfm-tools/usfm-parser-go"
 )
 
-// Ported from packages/usfm-parser/tests/lexer.test.ts, plus Go-specific
+// Ported from the original TypeScript tests, plus Go-specific
 // position tests at the bottom (the TS lexer has no byte/UTF-16 distinction).
 
 func markerValues(tokens []Token) []string {

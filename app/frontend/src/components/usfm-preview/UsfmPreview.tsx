@@ -38,7 +38,7 @@ export interface UsfmPreviewProps {
 
 /**
  * Read-only preview of USFM as continuous scripture HTML (similar to a Bible app).
- * Style the output via the `usfm-*` CSS class hooks (see package README).
+ * Style the output via the `usfm-*` CSS class hooks (see `src/styles.css`).
  */
 export const UsfmPreview = memo(function UsfmPreview({
   value,

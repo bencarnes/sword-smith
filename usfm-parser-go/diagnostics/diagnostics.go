@@ -1,7 +1,7 @@
 // Package diagnostics converts parse errors into editor-facing diagnostics
 // with source ranges.
 //
-// Port of usfm-controls/src/language-service/diagnostics.ts: every parse
+// Port of the original TypeScript diagnostics: every parse
 // error becomes an error-severity diagnostic whose range runs from the error
 // position to 10 columns further, clamped to the end of the line (columns in
 // UTF-16 code units; for CRLF files the line text includes the trailing

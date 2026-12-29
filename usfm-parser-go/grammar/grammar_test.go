@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Ported from packages/usfm-parser/tests/grammar.test.ts.
+// Ported from the original TypeScript tests.
 
 func TestCategory(t *testing.T) {
 	tests := []struct {

@@ -14,8 +14,7 @@ import (
 // editing (no go-to-definition and friends): pull diagnostics, semantic
 // token classification for the viewport, marker/book-code completions, and
 // the chapter structure used by the outline and preview. Classification and
-// completions are ports of usfm-controls/src/language-service/classifier.ts
-// and completions.ts.
+// completions are ports of the original TypeScript versions.
 
 // TokenKind classifies a source span for syntax highlighting. Values match
 // the TS language-service TokenType enum (protocol.ts).
@@ -51,7 +50,7 @@ type ChapterInfo struct {
 
 // BookInfo is the outline of one \id book: where it starts and its chapters
 // in document order. It serves the chapter navigator and preview scroll
-// sync (replaces usfm-model's firstBookFromUsfm + listChapterMarkersInBook).
+// sync.
 type BookInfo struct {
 	Code        string        `json:"code"`
 	Description string        `json:"description,omitempty"`

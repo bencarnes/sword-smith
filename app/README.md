@@ -4,7 +4,7 @@ Desktop USFM editor built with [Wails](https://wails.io/). It hosts **`UsfmShell
 
 ## Security model
 
-All file access from the frontend goes through Go methods on `App` (`ReadFile`, `WriteFile`). A dedicated file service enforces an allowlist before any disk I/O:
+All file access from the frontend goes through Go methods on `App` (`ReadFile`, `ReadFilePickerHeader`, `WriteFile`). A dedicated file service enforces an allowlist before any disk I/O:
 
 | Kind | Rule | Example |
 |------|------|---------|
@@ -24,7 +24,7 @@ app/
   main.go, app.go          # Wails entry + bound host methods (files, session, theme)
   usfm.go                  # UsfmService: binds the Go USFM engine (see below)
   internal/files/          # Allowlist + read/write service
-  internal/session/        # Session JSON types
+  internal/session/        # Session JSON types, BibleEdit migration
   frontend/                # all the UI code (React + Vite); see its README
     src/app/               # startup and Wails wiring
       language-client.ts   # UsfmLanguageClient over the Wails bindings
@@ -53,15 +53,17 @@ No Wails/Go option fixes this — `options.App.DragAndDrop{ EnableFileDrop }` on
 
 ## System theme detection in the webview
 
-The `prefers-color-scheme` media query does **not** track the OS light/dark setting in the Linux WebKitGTK webview — it stays fixed regardless of the desktop theme. This works as expected in WebView2 (Windows) and WKWebView (macOS) but not on Linux.
+The `prefers-color-scheme` media query does **not** track the OS light/dark setting in the Linux WebKitGTK webview: it stays fixed regardless of the desktop theme. It works in WebView2 (Windows) and WKWebView (macOS).
 
-This is an accepted limitation. Working around it (e.g. querying the GTK theme through Go and pushing it to the frontend) would add cross-platform complexity that isn't worth it; users can always set the theme explicitly in settings. Don't try to make automatic system-theme following work on Linux.
+On Linux, the app therefore asks Go for the theme at startup: `GetSystemTheme` (`app.go`) reads the GNOME `color-scheme` setting, then the `GTK_THEME` variable, and `frontend/src/app/system-theme.ts` passes the result to the UI. If neither gives an answer, the media query is used.
+
+Following a theme change while the app is running is not supported on Linux. That is an accepted limitation: it isn't worth the extra complexity, since users can restart the app or pick a theme in the settings.
 
 ## Prerequisites
 
 - Go 1.22+
 - [Wails v2](https://wails.io/docs/gettingstarted/installation) CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
-- Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (Ubuntu 24.04+). If only WebKitGTK 4.1 is available, pass `-tags webkit2_41` to `wails build` (the included build script does this automatically).
+- Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (Ubuntu 24.04+), or the WebKitGTK 4.0 package on older systems
 - [Bun 1.5+](https://bun.com/docs/installation) (for the frontend bundle)
 
 ## Development
@@ -75,8 +77,8 @@ wails dev   # also installs the frontend dependencies, with Bun
 `wails dev` runs the Vite dev server and opens the desktop window with hot reload.
 
 On systems that only have WebKitGTK 4.1 (Ubuntu 24.04+), the default `wails dev`
-fails to compile with `Package 'webkit2gtk-4.0' ... not found`. Pass the same tag
-`build.ts` uses for builds:
+fails to compile with `Package 'webkit2gtk-4.0' ... not found`. Pass this tag
+(`build.ts` adds it by itself):
 
 ```bash
 wails dev -tags webkit2_41

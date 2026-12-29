@@ -7,7 +7,7 @@ import (
 	usfm "github.com/usfm-tools/usfm-parser-go"
 )
 
-// Ported from packages/usfm-parser/tests/parser.test.ts.
+// Ported from the original TypeScript tests.
 
 func findChild(parent *usfm.Node, typ usfm.NodeType) *usfm.Node {
 	for _, c := range parent.Children {

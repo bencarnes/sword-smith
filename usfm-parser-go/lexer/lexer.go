@@ -7,7 +7,7 @@
 //   - optional breaks: //
 //   - newlines
 //
-// Port of packages/usfm-parser/src/lexer.ts. It scans bytes (every character
+// Port of the original TypeScript lexer. It scans bytes (every character
 // significant to USFM syntax is ASCII) while tracking rune-aware positions so
 // non-ASCII text gets correct UTF-16 offsets. One intentional deviation: when
 // the attribute reader rewinds after failing to match key="value", it

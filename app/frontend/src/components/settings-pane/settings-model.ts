@@ -1,6 +1,6 @@
 /**
  * User-configurable settings surfaced by the {@link SettingsPane}. Persisted through the
- * {@link import("../usfm-shell/host.js").UsfmShellHost} so the production app (Tauri/Electron)
+ * {@link import("../usfm-shell/host.js").UsfmShellHost} so the production app (Wails)
  * and the test fixture share the same shape.
  */
 

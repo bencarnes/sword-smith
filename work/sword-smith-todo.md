@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith) and 5 (test waits and leftovers) are done, except for checking Windows and macOS. Step 6 has not been started.
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith), 5 (test waits and leftovers) and 6 (docs) are done. Only checking Windows and macOS is left ("Other platforms" in step 2).
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -237,11 +237,11 @@ The `usfm-parser-go` module keeps its name.
 
 Steps 1 to 5 each update the docs they affect, so the docs are never wrong in between. This last pass combines what is left and catches contradictions.
 
-- [ ] **Combine the package READMEs.** Merge `app/frontend/src/model/README.md` into `app/frontend/README.md`, and shorten it. Drop the parts that describe a public library API, since the code is now internal to the app.
-- [ ] **Read every doc from start to finish:** `README.md`, `AGENTS.md`, `UITerminology.md`, `app/README.md`, `app/frontend/README.md` and `usfm-parser-go/README.md`. Fix anything outdated, repeated or contradictory, and check the links between them.
-- [ ] **Try the commands** in those docs, and fix any that fail.
-- [ ] **Search for leftovers:** `git grep -niE "deno|ladle|storybook|npm|usfm-model|usfm-controls|apps/|packages/|bible-?edit|UsfmTools"`. Matches are fine in `work/`, the session file migration and references to the npm registry. "Deno" also matches ordinary words in the Bible text, such as "denounce".
-- [ ] **Keep finished entries in `work/` as they are.** They are history, so old names and paths in them are correct.
+- [x] **Combine the package READMEs.** Merge `app/frontend/src/model/README.md` into `app/frontend/README.md`, and shorten it. Drop the parts that describe a public library API, since the code is now internal to the app. _Done:_ One frontend README of about 100 lines replaces the two (about 500 lines together). It keeps the folder layout, the design reasons, the model helpers and the commands. The prop tables and usage examples are gone: they described a public library, several were wrong, and the props are documented in the source.
+- [x] **Read every doc from start to finish:** `README.md`, `AGENTS.md`, `UITerminology.md`, `app/README.md`, `app/frontend/README.md` and `usfm-parser-go/README.md`. Fix anything outdated, repeated or contradictory, and check the links between them. _Done:_ Checked the docs against the code. `app/README.md` said not to detect the Linux system theme through Go, although the app does that at startup; it now describes what the app does. The old frontend README described a validation delay and props that no longer matched the code; those parts are gone. Also removed some repetition and linked `UITerminology.md` from the README and `AGENTS.md`. All links between the docs work.
+- [x] **Try the commands** in those docs, and fix any that fail. _Done:_ Ran all of them on Linux in a fresh clone, plus the Go examples from the parser README. One `bun build.ts` run failed while the machine was short of memory because of leftover scratch copies, and its log was lost. It passed when repeated, both as is and with an empty Go cache (64s).
+- [x] **Search for leftovers:** `git grep -niE "deno|ladle|storybook|npm|usfm-model|usfm-controls|apps/|packages/|bible-?edit|UsfmTools"`. Matches are fine in `work/`, the session file migration and references to the npm registry. "Deno" also matches ordinary words in the Bible text, such as "denounce". _Done:_ What is left is allowed: the session migration, npm registry notes, and `NodeNote` in the Go code, which happens to contain "deno". Go comments that pointed to deleted TypeScript files, and comments about Tauri/Electron and library use, were reworded.
+- [x] **Keep finished entries in `work/` as they are.** They are history, so old names and paths in them are correct. _Done:_ Left unchanged.
 
 ## Leave alone
 

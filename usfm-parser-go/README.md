@@ -586,11 +586,6 @@ CodeMirror editor ──change sets──▶ DocumentSync (app/frontend, TS)
   `DocumentSync` (ordered queue, monotonic versions, self-healing reopen if
   an update is rejected).
 
-Components fall back to an inert stub client (`createStubLanguageClient`:
-no diagnostics or highlighting, escaped-source preview) when no engine is
-injected (as in tests), so the UI components remain usable
-without Go.
-
 ## Development
 
 ```sh

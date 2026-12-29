@@ -6,8 +6,7 @@ import (
 	usfm "github.com/usfm-tools/usfm-parser-go"
 )
 
-// Behavior ported from usfm-controls/src/language-service/diagnostics.ts
-// (covered there via tests/language-service.test.ts).
+// Behavior ported from the original TypeScript diagnostics.
 
 func TestValidUsfmHasNoDiagnostics(t *testing.T) {
 	diags := Compute("\\id GEN\n\\c 1\n\\p\n\\v 1 In the beginning.")

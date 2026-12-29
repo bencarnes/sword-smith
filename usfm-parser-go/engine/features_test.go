@@ -9,7 +9,7 @@ import (
 )
 
 // Classification and completion behavior ported from
-// usfm-controls/tests/language-service.test.ts, plus Go-side additions
+// the original TypeScript tests, plus Go-side additions
 // (book-code completions, structure, byte/offset assertions).
 
 func openDoc(t *testing.T, text string) *Engine {

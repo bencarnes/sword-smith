@@ -1,7 +1,6 @@
 package engine
 
-// markerCompletions is the port of MARKER_COMPLETIONS in
-// usfm-controls/src/language-service/completions.ts.
+// markerCompletions is ported from the original TypeScript completions.
 var markerCompletions = []CompletionItem{
 	// Identification & headers
 	{Label: `\id`, Detail: "Book identification", InsertText: `\id `},
