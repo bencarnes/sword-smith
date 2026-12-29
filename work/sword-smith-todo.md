@@ -1,6 +1,6 @@
 # Fork sword-smith repo, improve build speed, simplify solution structure
 
-Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith), 5 (test waits and leftovers) and 6 (docs) are done. So is step 7 (behavior issues found while writing the requirements). Still open: checking Windows and macOS ("Other platforms" in step 2).
+Status: the new repo exists (step 0). Steps 1 (remove Ladle), 2 (Bun and TypeScript 7), 3 (one `app/` folder), 4 (rename to SwordSmith), 5 (test waits and leftovers) and 6 (docs) are done. So is step 7 (behavior issues found while writing the requirements). Still open: checking Windows and macOS ("Other platforms" in step 2), and step 8 (opening a file without its folder).
 
 **Summary:** start a new `sword-smith` GitHub repo with the full history of `UsfmTools`. There, remove Ladle, then replace Deno and npm with Bun and TypeScript 7, then rearrange the repo around one `app/` folder that contains all the UI code, then rename the app from BibleEdit to SwordSmith, then remove the fixed test waits, then clean up the docs. In a trial, the UI tests dropped from about 30s in today's `deno task build` to about 11s, and to 6.6s without the fixed test waits.
 
@@ -253,6 +253,22 @@ Reading the code for `Requirements.md` turned up these. None of them come from t
 - [x] **Empty files aren't listed.** `buildUsfmFilePickerGroups` skips files with no text, so a blank USFM file can't be opened from the file list, although search does read it. List them in the last group with the other files that have no book code. Then update requirement 4.5. _Done:_ Removed the check, so blank files are listed in the last group. Files that can't be read are now listed too, and opening one shows the reason. Also removed the made-up `\p` header that files starting with a chapter marker were given to get past the check. Added a test, and updated requirement 4.5.
 - [x] **Footnote text isn't shown in the preview.** Only the caller (the footnote's symbol) appears; the text is in the page but hidden by `src/styles.css`. First decide how to show it, for example on pointing at the caller or at the end of the chapter. Then update requirement 9.2. _Done:_ Pointing at the symbol shows the text in a small popup, which keeps the preview uncluttered. The popup sits outside the chapters, because they clip whatever sticks out of them. The symbols are now blue and easier to hit. Added a test, and updated requirement 9.2.
 - [x] **Words run together in the preview.** Found while showing the footnotes. The preview trimmed the spaces around every piece of text, so `The \nd Lord\nd* spoke` showed as "TheLordspoke". _Done:_ The preview now drops only the space that belongs to a marker and the spaces at the ends of a line. Compared the output for the whole BSB before and after, in both layouts: only spaces changed. Added tests.
+
+## 8. Open a single USFM file without its folder
+
+Today the only way to open a file is to open its folder first. The user should be able to open and edit one USFM file on its own, whether or not a Bible folder is open.
+
+A file opened this way is a **standalone file**. It won't benefit from future checks against the other books, such as whether a reference points to a real verse. That is accepted.
+
+- [ ] **Add an "Open file" button** that shows the system's file dialog, limited to `.usfm` and `.sfm` files. It must work with no folder open. Suggested place: next to "Open new folder" in the folder selector. Also consider Ctrl+O.
+- [ ] **Open the file in a tab of the active tab group,** like any other file. Editing, preview, errors, saving and the unsaved changes dialog should work the same. The current folder, the file list and the recent folders must not change.
+- [ ] **Treat a file from the open folder as a normal file.** If the chosen file is in the current folder, it must behave as if it was clicked in the file list, so the same file never has two separate copies being edited. Tabs are already matched by full path, so this should mostly work; check it on Windows, where the same path can be written in different ways.
+- [ ] **Show which files are standalone.** Two tabs can now have the same file name but come from different folders, for example two copies of `GEN.usfm`. Show the full path when pointing at a tab, and consider a small mark on standalone ones.
+- [ ] **Decide what a standalone file is when the folder changes.** Tabs stay open when the user switches folders, so a file can become standalone, or stop being it. Suggested: work it out from the current folder each time instead of storing it with the tab.
+- [ ] **Leave standalone files out of folder features.** The folder search covers only the current folder, as now. Future checks between books must skip standalone files, without reporting the missing books as errors.
+- [ ] **Add tests, and update `Requirements.md`:** a requirement for opening a standalone file, and the wording of section 3, which assumes a folder.
+
+Possible later, not part of this step: a list of recent files, dropping a file onto the window, and opening a file with SwordSmith from the system's file manager.
 
 ## Leave alone
 
