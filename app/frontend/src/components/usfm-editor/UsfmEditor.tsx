@@ -13,7 +13,7 @@ import {
   Annotation,
   Transaction,
 } from "@codemirror/state";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory } from "@codemirror/commands";
 import { bracketMatching } from "@codemirror/language";
 import { setDiagnostics } from "@codemirror/lint";
 import type {
@@ -59,6 +59,8 @@ export interface UsfmEditorHandle {
   flushChange(): string;
   /** Move the cursor/selection to the given source range and scroll it into view. */
   selectSourceRange(from: number, to?: number): void;
+  /** Replace the selection with `text`, as one undoable edit, and focus the editor. */
+  insertText(text: string): void;
   /** Convert a 1-based line / 0-based column to a clamped source offset, or `null` if no view. */
   lineColumnToOffset(line: number, column: number): number | null;
   /** Open the find bar (same as Ctrl+F). */
@@ -247,6 +249,16 @@ export const UsfmEditor = forwardRef<UsfmEditorHandle, UsfmEditorProps>(function
       view.dispatch({
         selection: EditorSelection.single(a, b),
         effects: EditorView.scrollIntoView(EditorSelection.range(a, b), { y: "center" }),
+      });
+      view.focus();
+    },
+    insertText(text: string) {
+      const view = viewRef.current;
+      if (!view) return;
+      view.dispatch(view.state.replaceSelection(text), {
+        annotations: isolateHistory.of("full"),
+        scrollIntoView: true,
+        userEvent: "input",
       });
       view.focus();
     },

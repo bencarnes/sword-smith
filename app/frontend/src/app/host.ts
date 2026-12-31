@@ -4,12 +4,16 @@ import {
   GetHostInfo,
   ListRecentFolders,
   ListUsfmFiles,
+  LoadFolderPalette,
   LoadSettings,
   OpenFolder,
   PickFile,
   PickFolder,
+  PickPalette,
   ReadFile,
   ReadFilePickerHeader,
+  SavePalette,
+  SavePaletteAs,
   SaveSettings,
   WriteFile,
 } from "../../wailsjs/go/main/App.js";
@@ -70,6 +74,18 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
     },
     async writeFile(fileId: string, content: string) {
       await WriteFile(fileId, content);
+    },
+    async loadFolderPalette() {
+      return LoadFolderPalette();
+    },
+    async pickPalette() {
+      return PickPalette();
+    },
+    async savePalette(path: string, content: string) {
+      await SavePalette(path, content);
+    },
+    async savePaletteAs({ currentPath, folderPath, content }) {
+      return SavePaletteAs(currentPath, folderPath, content);
     },
     async loadSettings() {
       const settings = await LoadSettings();

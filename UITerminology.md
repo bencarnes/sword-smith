@@ -11,8 +11,8 @@ change requests so it is clear which part is meant. Each entry gives the
 ┌──┬───────────────┬──────────────────────────────────────────────────────┐
 │A │ Sidebar panel │ Tab group header                                     │
 │c │ (Files or     │ ┌──────────────────────────┬─┬───────────────┬────┐  │
-│t │  Search)      │ │ Tab strip: [GEN ×][EXO ●]│▾│ Pane toolbar  │ ▦  │  │
-│i │               │ └──────────────────────────┴─┴───────────────┴────┘  │
+│t │  Search or    │ │ Tab strip: [GEN ×][EXO ●]│▾│ Pane toolbar  │ ▦  │  │
+│i │  Characters)  │ └──────────────────────────┴─┴───────────────┴────┘  │
 │v │  File list    │ ┌──────────────────────────┬───────────────────────┐ │
 │i │  (Files)      │ │ Editor                   ┃ Preview               │ │
 │t │               │ │  ┌ Find bar ┐            ┃                       │ │
@@ -31,8 +31,8 @@ change requests so it is clear which part is meant. Each entry gives the
 |------|-------------|------|
 | **Shell** | The whole application UI: sidebar, workspace and bottom bar. Owns the workspace model, open files and document sessions. | `usfm-shell/UsfmShell.tsx` |
 | **Sidebar** | The full-height left region: the activity bar plus (when expanded) the sidebar panel. | `UsfmShell` `<aside>`, test id `usfm-shell-sidebar` |
-| **Activity bar** | Narrow vertical icon strip at the far left. Top: **Files** and **Search** icons (select the sidebar panel). Bottom: **Settings** gear and the **sidebar toggle** (collapse/expand). | `role="tablist"` in `UsfmShell` |
-| **Sidebar panel** | The 16rem-wide area next to the activity bar that shows the Files panel or the Search panel. Hidden when the sidebar is collapsed. | test id `usfm-shell-sidebar-panel` |
+| **Activity bar** | Narrow vertical icon strip at the far left. Top: **Files**, **Search** and **Character palette** icons (select the sidebar panel). Bottom: **Settings** gear and the **sidebar toggle** (collapse/expand). | `role="tablist"` in `UsfmShell` |
+| **Sidebar panel** | The 16rem-wide area next to the activity bar that shows the Files panel, the Search panel or the character palette panel. Hidden when the sidebar is collapsed. | test id `usfm-shell-sidebar-panel` |
 | **Bottom bar** | The strip under the workspace (not under the sidebar) holding icon tabs (currently only **Errors**, with a red count badge) and the **bottom bar toggle** on the right. | test id `usfm-shell-bottom-bar` |
 | **Bottom panel** | The area under the bottom bar tabs that shows the selected bottom tab (the Errors panel). Hidden when the bottom bar is collapsed. | test id `usfm-shell-bottom-panel` |
 | **Dialog** | A box that appears on top of the shell and must be answered before doing anything else. Examples: unsaved changes, file not saved, file not opened. | `usfm-shell/*-dialog.tsx` |
@@ -46,6 +46,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | **File list** (file picker) | The list of book buttons inside the Files panel, grouped into sections separated by dividers: Old Testament, New Testament, other standard books, then non‑standard files. Click to open in the active tab group; drag onto a tab group to open there. | `usfm-file-picker/UsfmFilePicker.tsx` |
 | **Folder selector** | Row at the bottom of the Files panel: current folder name, **recent folders** dropdown, **Open file** button, and **Open new folder** button. | `usfm-shell/folder-selector.tsx` |
 | **Search panel** | Sidebar panel for searching across *all* files in the folder: query box, match-case / whole-word / regex toggles, and a **search results** list; clicking a result opens the file and selects the match. | `usfm-shell/search.tsx` |
+| **Character palette panel** | Sidebar panel with the **character grid**: one button per character, which inserts it at the cursor of the active editor. **Edit** switches to editing, where characters can be added, moved and removed. **Load**, **Save** and **Save as** are at the bottom. | `character-palette/CharacterPalette.tsx` |
 
 ## Workspace (editing area)
 

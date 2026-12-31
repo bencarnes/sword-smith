@@ -48,6 +48,16 @@ export function SearchIcon({ label }: { readonly label?: string }) {
   );
 }
 
+/** A Chinese and a Hebrew letter — character palette tab. */
+export function CharactersIcon({ label }: { readonly label?: string }) {
+  return (
+    <Svg label={label}>
+      <path d="M7.5 2v2.5M2 4.5h11M10.5 4.5C9.5 9 6.5 12 2.5 14M4.5 4.5C5.5 8.5 7.7 11 10.2 12.4" />
+      <path d="m13 12.5 8 9M20.5 12.5c0 2.5-.7 3.8-2.7 4.8M13.5 21.5c0-2.6.7-4 2.3-5.2" />
+    </Svg>
+  );
+}
+
 /** Bug — errors tab. */
 export function BugIcon({ label }: { readonly label?: string }) {
   return (

@@ -22,6 +22,10 @@ export function ListUsfmFiles(arg1) {
   return window['go']['main']['App']['ListUsfmFiles'](arg1);
 }
 
+export function LoadFolderPalette() {
+  return window['go']['main']['App']['LoadFolderPalette']();
+}
+
 export function LoadSettings() {
   return window['go']['main']['App']['LoadSettings']();
 }
@@ -38,12 +42,24 @@ export function PickFolder() {
   return window['go']['main']['App']['PickFolder']();
 }
 
+export function PickPalette() {
+  return window['go']['main']['App']['PickPalette']();
+}
+
 export function ReadFile(arg1) {
   return window['go']['main']['App']['ReadFile'](arg1);
 }
 
 export function ReadFilePickerHeader(arg1) {
   return window['go']['main']['App']['ReadFilePickerHeader'](arg1);
+}
+
+export function SavePalette(arg1, arg2) {
+  return window['go']['main']['App']['SavePalette'](arg1, arg2);
+}
+
+export function SavePaletteAs(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SavePaletteAs'](arg1, arg2, arg3);
 }
 
 export function SaveSettings(arg1) {

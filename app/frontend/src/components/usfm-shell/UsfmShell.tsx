@@ -53,6 +53,7 @@ import {
   ExpandRightIcon,
   ExpandUpIcon,
   GearIcon,
+  CharactersIcon,
   SearchIcon,
 } from "./shell-icons.js";
 import {
@@ -64,6 +65,8 @@ import {
 } from "./line-offsets.js";
 import type { UsfmFilePickerGroups } from "../../model/index.js";
 import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellRecentFolder } from "./host.js";
+import { CharacterPalette } from "../character-palette/CharacterPalette.js";
+import { useCharacterPalette } from "./use-character-palette.js";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "./file-catalog.js";
 
 export interface UsfmShellProps {
@@ -102,14 +105,20 @@ type PendingAppClose = {
   readonly remainingTabIds: readonly string[];
 };
 
-type PendingClose = PendingTabClose | PendingAppClose;
+type PendingPaletteClose = {
+  readonly kind: "palette";
+  /** Where to suggest saving a new palette; the current folder when omitted. */
+  readonly folderPath?: string;
+};
+
+type PendingClose = PendingTabClose | PendingAppClose | PendingPaletteClose;
 
 /** The message of a failed host call. Wails rejects with plain strings, not Error objects. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-type SidebarTab = "files" | "search";
+type SidebarTab = "files" | "search" | "palette";
 type BottomTab = "errors";
 
 /** Pixels the pointer must travel before a file-row press is treated as a drag rather than a click. */
@@ -202,6 +211,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     readonly fileName: string;
     readonly pending: PendingClose;
     readonly saveError?: string;
+    readonly note?: string;
   } | null>(null);
   const [fileError, setFileError] = useState<{
     readonly title: string;
@@ -214,10 +224,10 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
    * Ask what to do with a tab's unsaved changes. "save" means the dialog has
    * already saved the file; it stays open for as long as saving fails.
    */
-  const askUnsavedClose = useCallback((fileName: string, pending: PendingClose) => {
+  const askUnsavedClose = useCallback((fileName: string, pending: PendingClose, note?: string) => {
     return new Promise<UnsavedCloseChoice>((resolve) => {
       closeChoiceRef.current = resolve;
-      setClosePrompt({ fileName, pending });
+      setClosePrompt({ fileName, pending, note });
     });
   }, []);
 
@@ -226,6 +236,56 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     closeChoiceRef.current = null;
     setClosePrompt(null);
   }, []);
+
+  // ---- character palette ----
+
+  /** How to insert text at the cursor of each tab that has an editor, by tab id. */
+  const [textInserters, setTextInserters] = useState<ReadonlyMap<string, (text: string) => void>>(
+    () => new Map(),
+  );
+  const handleTabInsertTextChange = useCallback(
+    (tabId: string, insertText: ((text: string) => void) | null) => {
+      setTextInserters((prev) => {
+        const next = new Map(prev);
+        if (insertText) next.set(tabId, insertText);
+        else next.delete(tabId);
+        return next;
+      });
+    },
+    [],
+  );
+  const insertIntoActiveTab = activeTabId ? textInserters.get(activeTabId) ?? null : null;
+
+  const palette = useCharacterPalette({
+    host,
+    folderRevision,
+    confirmReplace: async (reason, folderPath) => {
+      const choice = await askUnsavedClose(
+        palette.displayName(),
+        { kind: "palette", folderPath },
+        reason === "folder"
+          ? "The palette is closed because you changed folders. Cancel keeps it open in the new folder."
+          : undefined,
+      );
+      return choice !== "cancel";
+    },
+    onLoadError: (reason) =>
+      setFileError({
+        title: "Character palette not loaded",
+        message: "The character palette could not be loaded.",
+        reason,
+      }),
+  });
+
+  const savePaletteFromPanel = (save: () => Promise<boolean>) => {
+    save().catch((error: unknown) =>
+      setFileError({
+        title: "Character palette not saved",
+        message: "The character palette could not be saved. Your changes are still in the panel.",
+        reason: errorText(error),
+      }),
+    );
+  };
 
   /** Save a tab's file. Rejects, leaving the tab unsaved, when the host cannot write it. */
   const saveTabById = useCallback(
@@ -335,26 +395,33 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
       if (choice === "cancel") return false;
       remaining = remaining.slice(1);
     }
+    if (palette.hasUnsavedChanges()) {
+      const choice = await askUnsavedClose(palette.displayName(), { kind: "palette" });
+      if (choice === "cancel") return false;
+    }
     return true;
-  }, [askUnsavedClose, describeFile]);
+  }, [askUnsavedClose, describeFile, palette.displayName, palette.hasUnsavedChanges]);
 
   useImperativeHandle(
     ref,
     () => ({
       confirmExit,
-      hasUnsavedChanges: () => workspaceListDirtyEditorTabs(modelRef.current).length > 0,
+      hasUnsavedChanges: () =>
+        workspaceListDirtyEditorTabs(modelRef.current).length > 0 || palette.hasUnsavedChanges(),
     }),
-    [confirmExit],
+    [confirmExit, palette.hasUnsavedChanges],
   );
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (workspaceListDirtyEditorTabs(modelRef.current).length === 0) return;
+      if (workspaceListDirtyEditorTabs(modelRef.current).length === 0 && !palette.hasUnsavedChanges()) {
+        return;
+      }
       event.preventDefault();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, []);
+  }, [palette.hasUnsavedChanges]);
 
   // Load file list and build sidebar picker groups (reads each file once; bodies are not cached).
   useEffect(() => {
@@ -727,6 +794,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     () => [
       { id: "files", label: "Files", Icon: DocIcon },
       { id: "search", label: "Search", Icon: SearchIcon },
+      { id: "palette", label: "Character palette", Icon: CharactersIcon },
     ],
     [],
   );
@@ -825,6 +893,26 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                 onPickFolder={handlePickFolder}
                 onPickFile={() => void handlePickFile()}
               />
+            ) : sidebarTab === "palette" ? (
+              <CharacterPalette
+                palette={
+                  palette.palette
+                    ? {
+                        id: palette.palette.id,
+                        name: palette.palette.file?.name ?? "New palette",
+                        path: palette.palette.file?.path,
+                      }
+                    : null
+                }
+                characters={palette.characters}
+                dirty={palette.dirty}
+                onInsert={insertIntoActiveTab}
+                onNew={palette.create}
+                onLoad={() => void palette.load()}
+                onSave={() => savePaletteFromPanel(() => palette.save())}
+                onSaveAs={() => savePaletteFromPanel(() => palette.saveAs())}
+                onEdit={palette.edit}
+              />
             ) : (
               <FileSearch
                 files={fileEntries}
@@ -855,6 +943,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
             documentSessions={documentSessions}
             onTabDiagnostics={handleTabDiagnostics}
             onRegisterDocumentReader={handleRegisterDocumentReader}
+            onTabInsertTextChange={handleTabInsertTextChange}
             onCloseTab={handleCloseTab}
             onCloseOtherTabs={handleCloseOtherTabs}
             onCloseAllTabs={handleCloseAllTabs}
@@ -941,14 +1030,20 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         <UnsavedChangesDialog
           fileName={closePrompt.fileName}
           saveError={closePrompt.saveError}
+          note={closePrompt.note}
           onCancel={() => finishClosePrompt("cancel")}
           onDiscard={() => finishClosePrompt("discard")}
           onSave={() => {
             const pending = closePrompt.pending;
             void (async () => {
-              const tabId = pending.kind === "tab" ? pending.tabId : pending.remainingTabIds[0];
               try {
-                if (tabId) await saveTabById(tabId);
+                if (pending.kind === "palette") {
+                  // Canceling the system's save dialog goes back to this one.
+                  if (!(await palette.save(pending.folderPath))) return;
+                } else {
+                  const tabId = pending.kind === "tab" ? pending.tabId : pending.remainingTabIds[0];
+                  if (tabId) await saveTabById(tabId);
+                }
               } catch (error) {
                 // Keep asking, unless the user has already answered this prompt.
                 setClosePrompt((p) => (p?.pending === pending ? { ...p, saveError: errorText(error) } : p));

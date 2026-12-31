@@ -151,6 +151,16 @@ export function createFixtureUsfmShellHost(options: FixtureUsfmShellHostOptions 
       if (full == null) return null;
       return scanUsfmPickerHeaderFromText(full).headerUsfm;
     },
+    async loadFolderPalette() {
+      return { folderPath: host.folderPath };
+    },
+    async pickPalette() {
+      return null;
+    },
+    async savePalette() {},
+    async savePaletteAs() {
+      return null;
+    },
     async loadSettings() {
       return settings;
     },

@@ -97,6 +97,11 @@ export interface UsfmPaneProps {
   /** Register a reader for the live editor buffer with the shell. */
   readonly onRegisterDocumentReader?: (readDocument: () => string) => void | (() => void);
   /**
+   * Reports a function that inserts text at the editor's cursor, or `null` when there is no
+   * editor: in preview-only mode, and when the pane unmounts.
+   */
+  readonly onInsertTextChange?: (insertText: ((text: string) => void) | null) => void;
+  /**
    * When set together with `toolbarActive`, chapter navigation, scroll sync, and view mode render
    * into this host element (for example the strip to the right of editor tabs).
    */
@@ -157,6 +162,7 @@ export function UsfmPane({
   documentKey,
   onDiagnostics,
   onRegisterDocumentReader,
+  onInsertTextChange,
   toolbarMount,
   toolbarActive = true,
   defaultViewMode = "split",
@@ -343,6 +349,15 @@ export function UsfmPane({
     if (!onRegisterDocumentReader) return;
     return onRegisterDocumentReader(registerDocumentReader) ?? undefined;
   }, [onRegisterDocumentReader, registerDocumentReader]);
+
+  const onInsertTextChangeRef = useRef(onInsertTextChange);
+  onInsertTextChangeRef.current = onInsertTextChange;
+  const hasEditor = viewMode !== "preview";
+  useEffect(() => {
+    if (!hasEditor) return;
+    onInsertTextChangeRef.current?.((text) => editorRef.current?.insertText(text));
+    return () => onInsertTextChangeRef.current?.(null);
+  }, [hasEditor]);
 
   const handleDirty = useCallback(() => {
     if (!dirty) onDirty?.();

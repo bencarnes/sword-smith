@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode/utf8"
 )
 
@@ -19,10 +20,13 @@ var chapterLinePattern = regexp.MustCompile(`^\s*\\c(\s|$)`)
 var ErrNotUTF8 = errors.New("the file is not UTF-8 text; use another editor to convert it to UTF-8 first")
 
 // Service performs allowlisted file reads and writes.
-type Service struct{}
+type Service struct {
+	mu       sync.Mutex
+	palettes map[string]bool // paths allowed by AllowPalette
+}
 
 func NewService() *Service {
-	return &Service{}
+	return &Service{palettes: map[string]bool{}}
 }
 
 // Read returns the content of an allowlisted file. USFM files must be UTF-8.

@@ -59,6 +59,38 @@ export interface UsfmShellHost extends SettingsHost {
    * be written: the shell shows the reason and keeps the changes.
    */
   writeFile?(fileId: string, content: string): Promise<void>;
+  /**
+   * The current folder's own character palette (`characterpalette.txt`), without `file` when it
+   * has none. `error` says why an existing one could not be read.
+   */
+  loadFolderPalette(): Promise<UsfmShellFolderPalette>;
+  /** Prompt the user to pick a character palette. Returns `null` on cancel, rejects if unreadable. */
+  pickPalette(): Promise<UsfmShellPaletteFile | null>;
+  /** Write a palette back to the file it came from. */
+  savePalette(path: string, content: string): Promise<void>;
+  /**
+   * Prompt the user for a file and write the palette to it. Suggests `currentPath` or, when that
+   * is empty, `characterpalette.txt` in `folderPath`. Returns `null` when the user cancels.
+   */
+  savePaletteAs(options: {
+    readonly currentPath: string;
+    readonly folderPath: string;
+    readonly content: string;
+  }): Promise<UsfmShellPaletteFile | null>;
+}
+
+export interface UsfmShellPaletteFile {
+  readonly path: string;
+  /** File name without the folder. */
+  readonly name: string;
+  readonly content: string;
+}
+
+export interface UsfmShellFolderPalette {
+  /** Empty when no folder is open. */
+  readonly folderPath: string;
+  readonly file?: UsfmShellPaletteFile | null;
+  readonly error?: string;
 }
 
 export interface UsfmShellFileEntry {

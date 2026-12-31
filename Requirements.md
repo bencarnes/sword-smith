@@ -34,11 +34,11 @@ A **USFM file** is a file whose name ends in `.usfm` or `.sfm`.
 
 **1.9** The app must stay quick to type in, even with the longest books of the Bible.
 
-**1.10** The app must open and change only USFM files and the file that holds its own settings.
+**1.10** The app must open and change only USFM files, [character palettes](#17-the-character-palette) and the file that holds its own settings.
 
 ## 2. The window
 
-**2.1** The window must have three main parts: the [sidebar](UITerminology.md#shell-whole-window) for finding files, the [workspace](UITerminology.md#workspace-editing-area) for working on them, and the [bottom bar](UITerminology.md#shell-whole-window) for problems found in them.
+**2.1** The window must have three main parts: the [sidebar](UITerminology.md#shell-whole-window) for finding files and entering special characters, the [workspace](UITerminology.md#workspace-editing-area) for working on them, and the [bottom bar](UITerminology.md#shell-whole-window) for problems found in them.
 
 **2.2** The user must be able to collapse the sidebar and the bottom bar to give the workspace more room.
 
@@ -241,3 +241,33 @@ Some markers come in pairs, with an **end marker** that closes what the first on
 **16.2** The app must remember the list of recent folders and the user's settings.
 
 **16.3** The app used to be called BibleEdit. The first time SwordSmith starts, it must bring over the folders and settings saved under the old name.
+
+## 17. The character palette
+
+A **character palette** is a collection of characters that the user's keyboard may not have. It is shown in the [character palette panel](UITerminology.md#sidebar-panels).
+
+A **palette file** is a text file that lists the characters of a palette, with spaces or line breaks between them.
+
+**17.1** Clicking a character in the palette must insert it at the cursor in the editor of the active file, in place of any selected text.
+
+**17.2** Inserting a character must work like typing it. For example, the user can undo it.
+
+**17.3** Pointing at a character must show its Unicode code, so characters that look alike can be told apart.
+
+**17.4** Characters that cannot be seen on their own, such as combining accents, must be shown in a way that the user can recognize.
+
+**17.5** The user must be able to add characters, remove them and change their order.
+
+**17.6** The user must be able to start a new palette, load one from a palette file, and save it to the same file or another one.
+
+**17.7** Whatever stands between spaces or line breaks in a palette file must count as one character, because some letters are made of several Unicode characters.
+
+**17.8** Saving a palette must keep the line breaks its file had.
+
+**17.9** If the current folder has a palette file called `characterpalette.txt`, the app must load it when the folder is opened. If the folder has none, there must be no palette, except as in 17.10.
+
+**17.10** A palette that the user loaded or started must stay when the user changes to a folder without a `characterpalette.txt`.
+
+**17.11** The app must ask the user before a palette with unsaved changes is replaced or closed.
+
+**17.12** If a palette file cannot be loaded or saved, the app must say so and give the reason. This includes files that are not UTF-8 text.

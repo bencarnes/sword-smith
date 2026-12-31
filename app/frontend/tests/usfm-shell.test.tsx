@@ -58,6 +58,16 @@ function makeHost(
       const f = files.find((x) => x.id === id);
       return f ? f.usfm : null;
     },
+    async loadFolderPalette() {
+      return { folderPath: host.folderPath };
+    },
+    async pickPalette() {
+      return null;
+    },
+    async savePalette() {},
+    async savePaletteAs() {
+      return null;
+    },
     async loadSettings() {
       return store.value;
     },

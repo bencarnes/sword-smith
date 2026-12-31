@@ -2,15 +2,18 @@ export interface UnsavedChangesDialogProps {
   readonly fileName: string;
   /** Why the last attempt to save from this dialog failed, if it did. */
   readonly saveError?: string;
+  /** An extra line, for when the choices need explaining. */
+  readonly note?: string;
   readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly onCancel: () => void;
 }
 
-/** Modal prompt when closing a tab or the app with unsaved editor changes. */
+/** Modal prompt when closing a tab, a character palette or the app with unsaved changes. */
 export function UnsavedChangesDialog({
   fileName,
   saveError,
+  note,
   onSave,
   onDiscard,
   onCancel,
@@ -44,6 +47,7 @@ export function UnsavedChangesDialog({
         >
           Do you want to save changes to <span className="font-medium">{fileName}</span> before closing?
         </p>
+        {note ? <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">{note}</p> : null}
         {saveError ? (
           <p
             role="alert"
