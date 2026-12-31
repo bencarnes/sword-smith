@@ -345,7 +345,7 @@ interface EditorGroupPanelProps {
   readonly documentSessions?: DocumentSessionManager;
   readonly onTabDiagnostics?: (tabId: string, diagnostics: readonly Diagnostic[]) => void;
   readonly onRegisterDocumentReader?: (tabId: string, reader: () => string) => () => void;
-  readonly onTabInsertTextChange?: UsfmWorkspaceProps["onTabInsertTextChange"];
+  readonly onTabEditorCursorChange?: UsfmWorkspaceProps["onTabEditorCursorChange"];
   readonly gridRows: WorkspaceGridDimension;
   readonly gridCols: WorkspaceGridDimension;
   readonly onChangeGridLayout?: (rows: WorkspaceGridDimension, cols: WorkspaceGridDimension) => void;
@@ -366,7 +366,7 @@ function EditorGroupPanel({
   documentSessions,
   onTabDiagnostics,
   onRegisterDocumentReader,
-  onTabInsertTextChange,
+  onTabEditorCursorChange,
   gridRows,
   gridCols,
   onChangeGridLayout,
@@ -467,9 +467,9 @@ function EditorGroupPanel({
                       ? (reader) => onRegisterDocumentReader(tid, reader)
                       : undefined
                   }
-                  onInsertTextChange={
-                    onTabInsertTextChange
-                      ? (insertText) => onTabInsertTextChange(tid, insertText)
+                  onEditorCursorChange={
+                    onTabEditorCursorChange
+                      ? (cursor) => onTabEditorCursorChange(tid, cursor)
                       : undefined
                   }
                   dirty={tab.dirty}
@@ -507,7 +507,7 @@ interface WorkspaceGridRowProps {
   readonly documentSessions?: UsfmWorkspaceProps["documentSessions"];
   readonly onTabDiagnostics?: UsfmWorkspaceProps["onTabDiagnostics"];
   readonly onRegisterDocumentReader?: UsfmWorkspaceProps["onRegisterDocumentReader"];
-  readonly onTabInsertTextChange?: UsfmWorkspaceProps["onTabInsertTextChange"];
+  readonly onTabEditorCursorChange?: UsfmWorkspaceProps["onTabEditorCursorChange"];
   readonly onChangeGridLayout?: UsfmWorkspaceProps["onChangeGridLayout"];
 }
 
@@ -531,7 +531,7 @@ function WorkspaceGridRow({
   documentSessions,
   onTabDiagnostics,
   onRegisterDocumentReader,
-  onTabInsertTextChange,
+  onTabEditorCursorChange,
   onChangeGridLayout,
 }: WorkspaceGridRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -585,7 +585,7 @@ function WorkspaceGridRow({
               documentSessions={documentSessions}
               onTabDiagnostics={onTabDiagnostics}
               onRegisterDocumentReader={onRegisterDocumentReader}
-              onTabInsertTextChange={onTabInsertTextChange}
+              onTabEditorCursorChange={onTabEditorCursorChange}
               gridRows={gridRows}
               gridCols={gridCols}
               onChangeGridLayout={onChangeGridLayout}
@@ -611,7 +611,7 @@ export function UsfmWorkspace({
   documentSessions,
   onTabDiagnostics,
   onRegisterDocumentReader,
-  onTabInsertTextChange,
+  onTabEditorCursorChange,
   onCloseTab,
   onCloseOtherTabs,
   onCloseAllTabs,
@@ -820,7 +820,7 @@ export function UsfmWorkspace({
                 documentSessions={documentSessions}
                 onTabDiagnostics={onTabDiagnostics}
                 onRegisterDocumentReader={onRegisterDocumentReader}
-                onTabInsertTextChange={onTabInsertTextChange}
+                onTabEditorCursorChange={onTabEditorCursorChange}
                 onChangeGridLayout={onChangeGridLayout}
               />
             </div>

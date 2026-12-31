@@ -7,7 +7,7 @@ import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
-import type { UsfmShellHost, UsfmShellPaletteFile } from "../src/components/usfm-shell/host.js";
+import type { UsfmShellHost, UsfmShellCompanionFile } from "../src/components/usfm-shell/host.js";
 import { serializePalette } from "../src/components/character-palette/palette-model.js";
 import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 
@@ -16,7 +16,7 @@ const GEN = "\\id GEN\n\\c 1\n\\p\n\\v 1 hi";
 /** The text of a palette file with the characters in `list`, which are separated by spaces. */
 const json = (list: string) => serializePalette(list.split(" "));
 
-function paletteFile(folder: string, list: string, name = "characters.charpal"): UsfmShellPaletteFile {
+function paletteFile(folder: string, list: string, name = "characters.charpal"): UsfmShellCompanionFile {
   return { path: `${folder}/${name}`, name, content: json(list) };
 }
 
@@ -35,21 +35,21 @@ function makePaletteHost(palettes: Record<string, string> = {}) {
   const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   const saved: { path: string; content: string }[] = [];
   const saveAsCalls: { currentPath: string; folderPath: string }[] = [];
-  host.listFolderPalettes = async () => ({
+  host.listFolderCompanions = async (kind) => ({
     folderPath: host.folderPath,
-    files: [...contents.keys()]
+    files: (kind === "palette" ? [...contents.keys()] : [])
       .filter((path) => path === `${host.folderPath}/${nameOf(path)}`)
       .map((path) => ({ id: path, name: nameOf(path) })),
   });
-  host.readPalette = async (path) => ({ path, name: nameOf(path), content: contents.get(path)! });
-  host.savePalette = async (path, content) => {
+  host.readCompanion = async (_kind, path) => ({ path, name: nameOf(path), content: contents.get(path)! });
+  host.saveCompanion = async (path, content) => {
     saved.push({ path, content });
     contents.set(path, content);
   };
-  host.savePaletteAs = async ({ currentPath, folderPath, content }) => {
+  host.saveCompanionAs = async ({ currentPath, folderPath, content }) => {
     saveAsCalls.push({ currentPath, folderPath });
     const path = `${folderPath}/characters.charpal`;
-    await host.savePalette(path, content);
+    await host.saveCompanion(path, content);
     return { path, name: "characters.charpal", content };
   };
   return { host, contents, saved, saveAsCalls };
@@ -187,7 +187,7 @@ describe("character palette", () => {
 
   it("keeps a palette the user loaded, unless the new folder has its own", async () => {
     const { host } = makePaletteHost({ "/b/x.charpal": "ñ" });
-    host.pickPalette = async () => paletteFile("/elsewhere", "ø", "mine.charpal");
+    host.pickCompanion = async () => paletteFile("/elsewhere", "ø", "mine.charpal");
     render(<UsfmShell host={host} />);
     await switchFolder();
     await waitFor(() => expect(cellTexts()).toEqual(["ñ"]));
@@ -219,7 +219,7 @@ describe("character palette", () => {
 
   it("closes a folder's own palette in a folder with several, but keeps the user's", async () => {
     const { host } = makePaletteHost({ "/a/x.charpal": "é", "/b/x.charpal": "ñ", "/b/y.charpal": "ø" });
-    host.pickPalette = async () => paletteFile("/elsewhere", "å", "mine.charpal");
+    host.pickCompanion = async () => paletteFile("/elsewhere", "å", "mine.charpal");
     render(<UsfmShell host={host} />);
     openPanel();
     await waitFor(() => expect(cellTexts()).toEqual(["é"]));
@@ -270,7 +270,7 @@ describe("character palette", () => {
 
   it("asks before exiting, and stays open when saving is canceled", async () => {
     const { host } = makePaletteHost();
-    host.savePaletteAs = async () => null;
+    host.saveCompanionAs = async () => null;
     const shell = createRef<UsfmShellHandle>();
     render(<UsfmShell ref={shell} host={host} />);
     openPanel();
@@ -290,8 +290,8 @@ describe("character palette", () => {
 
   it("gives the reason when a palette cannot be loaded or saved", async () => {
     const { host } = makePaletteHost({ "/a/x.charpal": "é" });
-    host.pickPalette = () => Promise.reject("the file is not UTF-8 text");
-    host.savePalette = () => Promise.reject("disk full");
+    host.pickCompanion = () => Promise.reject("the file is not UTF-8 text");
+    host.saveCompanion = () => Promise.reject("disk full");
     render(<UsfmShell host={host} />);
     openPanel();
     await waitFor(() => expect(cells()).toHaveLength(1));

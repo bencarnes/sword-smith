@@ -7,29 +7,25 @@ import {
   removeCharacter,
   type PaletteCharacters,
 } from "./palette-model.js";
+import {
+  CompanionFilePanel,
+  panelButtonClass,
+  type CompanionFileActions,
+  type CompanionFileInfo,
+} from "../companion-file/CompanionFilePanel.js";
 
-export interface CharacterPaletteProps {
-  /** `null` when no palette is loaded. `id` changes when another palette takes its place. */
-  readonly palette: { readonly id: number; readonly name: string; readonly path?: string } | null;
-  /** The palettes in the open folder. Offered as a list when there are several. */
+export interface CharacterPaletteProps extends CompanionFileActions {
+  /** `null` when no palette is loaded. */
+  readonly palette: CompanionFileInfo | null;
   readonly folderFiles: readonly { readonly id: string; readonly name: string }[];
   readonly characters: PaletteCharacters;
   readonly dirty: boolean;
   /** Insert into the active editor; `null` when there is no editor to insert into. */
   readonly onInsert: ((character: string) => void) | null;
-  /** Start an empty palette and return its id. */
-  readonly onNew: () => number;
-  readonly onLoad: () => void;
-  readonly onLoadFolderFile: (id: string) => void;
-  readonly onSave: () => void;
-  readonly onSaveAs: () => void;
   readonly onEdit: (change: (characters: PaletteCharacters) => PaletteCharacters) => void;
 }
 
 const DRAG_THRESHOLD_PX = 5;
-
-const buttonClass =
-  "rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:hover:bg-white dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 dark:disabled:hover:bg-gray-800";
 
 /** Sidebar panel with a grid of characters to insert into the active editor. */
 export function CharacterPalette({
@@ -38,12 +34,9 @@ export function CharacterPalette({
   characters,
   dirty,
   onInsert,
-  onNew,
-  onLoad,
-  onLoadFolderFile,
-  onSave,
-  onSaveAs,
   onEdit,
+  onNew,
+  ...fileActions
 }: CharacterPaletteProps) {
   // Tied to the palette, so that loading another one leaves editing.
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -56,55 +49,6 @@ export function CharacterPalette({
 
   useEffect(() => () => stopDragRef.current?.(), []);
   useEffect(() => setSelectedIndex(null), [editing, palette?.id]);
-
-  const folderList =
-    folderFiles.length > 1 ? (
-      <div className="flex shrink-0 flex-col gap-1 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-        <p className="text-xs text-gray-600 dark:text-gray-400">Palettes in this folder:</p>
-        <ul className="max-h-32 overflow-y-auto" data-testid="character-palette-folder-list">
-          {folderFiles.map((file) => {
-            const current = file.id === palette?.path;
-            return (
-              <li key={file.id}>
-                <button
-                  type="button"
-                  aria-current={current || undefined}
-                  title={file.id}
-                  onClick={() => onLoadFolderFile(file.id)}
-                  className={`w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                    current ? "font-semibold" : ""
-                  }`}
-                >
-                  {file.name}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    ) : null;
-
-  if (!palette) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col text-sm" data-testid="character-palette">
-        {folderList}
-        <p className="p-3 text-gray-600 dark:text-gray-400">No character palette is loaded.</p>
-        <div className="flex flex-wrap gap-2 px-3">
-          <button type="button" className={buttonClass} onClick={onLoad} data-testid="character-palette-load">
-            Load…
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => setEditingId(onNew())}
-            data-testid="character-palette-new"
-          >
-            New
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const selected = selectedIndex != null && selectedIndex < characters.length ? selectedIndex : null;
 
@@ -159,33 +103,31 @@ export function CharacterPalette({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="character-palette">
-      {folderList}
-      <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-        <div
-          className={`min-w-0 flex-1 truncate text-sm ${dirty ? "italic" : ""}`}
-          title={palette.path ?? palette.name}
-          data-testid="character-palette-name"
-        >
-          {palette.name}
-          {dirty ? (
-            <span role="img" aria-label="Unsaved changes" title="Unsaved changes">
-              {" "}
-              ●
-            </span>
-          ) : null}
-        </div>
+    <CompanionFilePanel
+      {...fileActions}
+      testId="character-palette"
+      noneText="No character palette is loaded."
+      folderListLabel="Palettes in this folder:"
+      file={palette}
+      dirty={dirty}
+      folderFiles={folderFiles}
+      onNew={() => {
+        const id = onNew();
+        setEditingId(id);
+        return id;
+      }}
+      headerAction={
         <button
           type="button"
-          className={buttonClass}
+          className={panelButtonClass}
           aria-pressed={editing}
-          onClick={() => setEditingId(editing ? null : palette.id)}
+          onClick={() => setEditingId(editing || !palette ? null : palette.id)}
           data-testid="character-palette-edit"
         >
           {editing ? "Done" : "Edit"}
         </button>
-      </div>
-
+      }
+    >
       {editing ? (
         <div className="flex flex-col gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
           <form className="flex gap-2" onSubmit={add}>
@@ -199,14 +141,14 @@ export function CharacterPalette({
               className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
               data-testid="character-palette-add-input"
             />
-            <button type="submit" className={buttonClass} disabled={newCharacters.trim() === ""}>
+            <button type="submit" className={panelButtonClass} disabled={newCharacters.trim() === ""}>
               Add
             </button>
           </form>
           <div className="flex gap-2">
             <button
               type="button"
-              className={buttonClass}
+              className={panelButtonClass}
               aria-label="Move earlier"
               title="Move earlier"
               disabled={selected == null || selected === 0}
@@ -216,7 +158,7 @@ export function CharacterPalette({
             </button>
             <button
               type="button"
-              className={buttonClass}
+              className={panelButtonClass}
               aria-label="Move later"
               title="Move later"
               disabled={selected == null || selected === characters.length - 1}
@@ -226,7 +168,7 @@ export function CharacterPalette({
             </button>
             <button
               type="button"
-              className={buttonClass}
+              className={panelButtonClass}
               disabled={selected == null}
               onClick={() => remove(selected!)}
             >
@@ -287,24 +229,6 @@ export function CharacterPalette({
           Open a file in the editor to insert characters.
         </p>
       ) : null}
-
-      <div className="flex shrink-0 flex-wrap gap-2 border-t border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
-        <button type="button" className={buttonClass} onClick={onLoad} data-testid="character-palette-load">
-          Load…
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={!dirty}
-          onClick={onSave}
-          data-testid="character-palette-save"
-        >
-          Save
-        </button>
-        <button type="button" className={buttonClass} onClick={onSaveAs} data-testid="character-palette-save-as">
-          Save as…
-        </button>
-      </div>
-    </div>
+    </CompanionFilePanel>
   );
 }

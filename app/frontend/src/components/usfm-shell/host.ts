@@ -60,35 +60,45 @@ export interface UsfmShellHost extends SettingsHost {
    */
   writeFile?(fileId: string, content: string): Promise<void>;
   /**
-   * List the character palettes (`*.charpal`) in the current folder. `error` says why the
-   * folder could not be read.
+   * List the companion files of a kind in the current folder. `error` says why the folder
+   * could not be read.
    */
-  listFolderPalettes(): Promise<UsfmShellFolderPalettes>;
-  /** Read a palette listed by {@link listFolderPalettes}. Rejects if unreadable. */
-  readPalette(path: string): Promise<UsfmShellPaletteFile>;
-  /** Prompt the user to pick a character palette. Returns `null` on cancel, rejects if unreadable. */
-  pickPalette(): Promise<UsfmShellPaletteFile | null>;
-  /** Write a palette back to the file it came from. */
-  savePalette(path: string, content: string): Promise<void>;
+  listFolderCompanions(kind: CompanionFileKind): Promise<UsfmShellFolderCompanions>;
+  /** Read a file listed by {@link listFolderCompanions}. Rejects if unreadable. */
+  readCompanion(kind: CompanionFileKind, path: string): Promise<UsfmShellCompanionFile>;
   /**
-   * Prompt the user for a file and write the palette to it. Suggests `currentPath` or, when that
-   * is empty, `characters.charpal` in `folderPath`. Returns `null` when the user cancels.
+   * Prompt the user to pick a companion file from any folder. Returns `null` on cancel, rejects
+   * if unreadable.
    */
-  savePaletteAs(options: {
+  pickCompanion(kind: CompanionFileKind): Promise<UsfmShellCompanionFile | null>;
+  /** Write a companion file back to where it came from. */
+  saveCompanion(path: string, content: string): Promise<void>;
+  /**
+   * Prompt the user for a file and write a companion file to it. Suggests `currentPath` or, when
+   * that is empty, a new name in `folderPath`. Returns `null` when the user cancels.
+   */
+  saveCompanionAs(options: {
+    readonly kind: CompanionFileKind;
     readonly currentPath: string;
     readonly folderPath: string;
     readonly content: string;
-  }): Promise<UsfmShellPaletteFile | null>;
+  }): Promise<UsfmShellCompanionFile | null>;
 }
 
-export interface UsfmShellPaletteFile {
+/**
+ * A companion file is not USFM itself, but is kept in the same folder as the USFM files and
+ * found by its extension: a character palette (`*.charpal`) or a review (`*.usfmrev`).
+ */
+export type CompanionFileKind = "palette" | "review";
+
+export interface UsfmShellCompanionFile {
   readonly path: string;
   /** File name without the folder. */
   readonly name: string;
   readonly content: string;
 }
 
-export interface UsfmShellFolderPalettes {
+export interface UsfmShellFolderCompanions {
   /** Empty when no folder is open. */
   readonly folderPath: string;
   /** The `id` of each is its path. */

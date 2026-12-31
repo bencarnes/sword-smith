@@ -31,10 +31,10 @@ change requests so it is clear which part is meant. Each entry gives the
 |------|-------------|------|
 | **Shell** | The whole application UI: sidebar, workspace and bottom bar. Owns the workspace model, open files and document sessions. | `usfm-shell/UsfmShell.tsx` |
 | **Sidebar** | The full-height left region: the activity bar plus (when expanded) the sidebar panel. | `UsfmShell` `<aside>`, test id `usfm-shell-sidebar` |
-| **Activity bar** | Narrow vertical icon strip at the far left. Top: **Files**, **Search** and **Character palette** icons (select the sidebar panel). Bottom: **Settings** gear and the **sidebar toggle** (collapse/expand). | `role="tablist"` in `UsfmShell` |
-| **Sidebar panel** | The 16rem-wide area next to the activity bar that shows the Files panel, the Search panel or the character palette panel. Hidden when the sidebar is collapsed. | test id `usfm-shell-sidebar-panel` |
-| **Bottom bar** | The strip under the workspace (not under the sidebar) holding icon tabs (currently only **Errors**, with a red count badge) and the **bottom bar toggle** on the right. | test id `usfm-shell-bottom-bar` |
-| **Bottom panel** | The area under the bottom bar tabs that shows the selected bottom tab (the Errors panel). Hidden when the bottom bar is collapsed. | test id `usfm-shell-bottom-panel` |
+| **Activity bar** | Narrow vertical icon strip at the far left. Top: **Files**, **Search**, **Character palette** and **Review** icons (select the sidebar panel). Bottom: **Settings** gear and the **sidebar toggle** (collapse/expand). | `role="tablist"` in `UsfmShell` |
+| **Sidebar panel** | The 16rem-wide area next to the activity bar that shows the Files panel, the Search panel, the character palette panel or the review panel. Hidden when the sidebar is collapsed. | test id `usfm-shell-sidebar-panel` |
+| **Bottom bar** | The strip under the workspace (not under the sidebar) holding icon tabs (**Errors**, with a red count badge, and **Findings**) and the **bottom bar toggle** on the right. | test id `usfm-shell-bottom-bar` |
+| **Bottom panel** | The area under the bottom bar tabs that shows the selected bottom tab (the Errors panel or the Findings panel). Hidden when the bottom bar is collapsed. | test id `usfm-shell-bottom-panel` |
 | **Dialog** | A box that appears on top of the shell and must be answered before doing anything else. Examples: unsaved changes, file not saved, file not opened. | `usfm-shell/*-dialog.tsx` |
 | **Drag ghost** | Floating file-name label that follows the pointer while dragging a file from the file list into a tab group. | `fileGhostRef` in `UsfmShell` |
 
@@ -47,6 +47,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | **Folder selector** | Row at the bottom of the Files panel: current folder name, **recent folders** dropdown, **Open file** button, and **Open new folder** button. | `usfm-shell/folder-selector.tsx` |
 | **Search panel** | Sidebar panel for searching across *all* files in the folder: query box, match-case / whole-word / regex toggles, and a **search results** list; clicking a result opens the file and selects the match. | `usfm-shell/search.tsx` |
 | **Character palette panel** | Sidebar panel with the **character grid**: one button per character, which inserts it at the cursor of the active editor. **Edit** switches to editing, where characters can be added, moved and removed. **Load**, **Save** and **Save as** are at the bottom. If the open folder has several palettes, a list at the top offers them. | `character-palette/CharacterPalette.tsx` |
+| **Review panel** | Sidebar panel for the review file, with **Add finding** at the top and the **finding details** of the selected finding: what it is about, its type, whether it is resolved, its comments and its fix. It has the same file buttons and folder list as the character palette panel. | `review/ReviewPanel.tsx` |
 
 ## Workspace (editing area)
 
@@ -95,6 +96,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | Term | Description | Code |
 |------|-------------|------|
 | **Errors panel** | Lists diagnostics for the active file ("Errors — GEN.usfm" header with count). Clicking an error moves the editor cursor to it. | `usfm-shell/errors-panel.tsx` |
+| **Findings panel** | Lists the findings of the review by place, each with a checkbox for resolved. **Filters** at the top leave out resolved findings or show only certain types. Clicking a finding shows it in the review panel. | `review/FindingsPanel.tsx` |
 
 ## Settings
 

@@ -319,7 +319,7 @@ The user should be able to review the USFM and work through the feedback. A **re
 
 **The file**
 
-- [ ] **Read and write review files:** JSON, with the extension `.usfmrev`. Include a format version, and refuse files from a newer version with a message rather than lose what the app doesn't understand. Write it indented and in a fixed order, so version control shows small changes. Suggested form:
+- [x] **Read and write review files:** JSON, with the extension `.usfmrev`. Include a format version, and refuse files from a newer version with a message rather than lose what the app doesn't understand. Write it indented and in a fixed order, so version control shows small changes. Suggested form: _Done:_ `components/review/review-model.ts`, described in `ReviewFileFormat.md`. Files with unknown fields are refused too, since saving would lose those fields.
 
   ```json
   {
@@ -341,25 +341,27 @@ The user should be able to review the USFM and work through the feedback. A **re
   }
   ```
 
-- [ ] **Support four levels of findings:** the whole Bible (no book, chapter or verse), a book, a chapter, or a verse. Leaving out a field means it doesn't apply. Refuse impossible combinations, such as a verse without a chapter. Chapters and verses are text, because USFM has verses such as `3a` and `1-2`.
-- [ ] **Allow `.usfmrev` files in the backend,** in `app/internal/files`. They must be UTF-8, like USFM files.
-- [ ] **Load the review of the open folder automatically** if it has exactly one. Do this when the app starts and when the folder changes. With several, load none, and list them in the panel so the user can pick one.
+- [x] **Support four levels of findings:** the whole Bible (no book, chapter or verse), a book, a chapter, or a verse. Leaving out a field means it doesn't apply. Refuse impossible combinations, such as a verse without a chapter. Chapters and verses are text, because USFM has verses such as `3a` and `1-2`. _Done:_ Done as described.
+- [x] **Allow `.usfmrev` files in the backend,** in `app/internal/files`. They must be UTF-8, like USFM files. _Done:_ Palettes and reviews share the code in `app/companion.go`, as "companion files".
+- [x] **Load the review of the open folder automatically** if it has exactly one. Do this when the app starts and when the folder changes. With several, load none, and list them in the panel so the user can pick one. _Done:_ By the same code as palettes, now `use-companion-file.ts`. A review that the user loaded stays when the folder changes, as for palettes.
+- [ ] **Export the schema of review files,** so that people can write a review file by hand or make tools that generate them. Use JSON Schema, with a description of every field in the schema itself, so that editors such as VS Code can explain fields, complete them and point out mistakes. Suggested: an "Export schema" button in the review panel, which saves `usfmrev.schema.json` where the user chooses. Allow a `$schema` field in review files, which the app now refuses as unknown, and keep it when saving. Test that the schema and the app accept and refuse the same files, except for rules that a schema can't express, such as unique ids. Link to it from `ReviewFileFormat.md`.
 
 **The review panel**
 
-- [ ] **Add a "Review" button to the activity bar,** below the character palette, with a quote balloon as its icon: a speech balloon with quotation marks in it. Clicking it shows the review panel in the sidebar.
-- [ ] **Add buttons to load and save a review,** and to start a new one. A new review suggests a name in the open folder. Failures show a dialog with the reason.
-- [ ] **Show when the review has unsaved changes,** and ask before losing them: when loading another review, changing folders or closing the app. The character palette already does this, so share the code where that makes it simpler.
-- [ ] **Add and remove findings.** Suggested: a new finding starts at the verse where the cursor is, and any selected text becomes the current excerpt. The user can change the level and the place. Ask before removing a finding that has comments.
-- [ ] **Edit a finding in the sidebar.** Clicking a finding in the bottom panel shows its details in the review panel, since the bottom panel is too low for comments and excerpts.
+- [x] **Add a "Review" button to the activity bar,** below the character palette, with a quote balloon as its icon: a speech balloon with quotation marks in it. Clicking it shows the review panel in the sidebar. _Done:_ Done as described.
+- [x] **Add buttons to load and save a review,** and to start a new one. A new review suggests a name in the open folder. Failures show a dialog with the reason. _Done:_ Suggests `review.usfmrev`. The buttons and the list of files are shared with the palette, in `components/companion-file`.
+- [x] **Show when the review has unsaved changes,** and ask before losing them: when loading another review, changing folders or closing the app. The character palette already does this, so share the code where that makes it simpler. _Done:_ The palette and the review can now both need an answer on a folder change, so questions and error messages wait for each other.
+- [x] **Add and remove findings.** Suggested: a new finding starts at the verse where the cursor is, and any selected text becomes the current excerpt. The user can change the level and the place. Ask before removing a finding that has comments. _Done:_ The selected text is not used yet; that comes with the fixes. The question about removing is in the panel itself.
+- [x] **Edit a finding in the sidebar.** Clicking a finding in the bottom panel shows its details in the review panel, since the bottom panel is too low for comments and excerpts. _Done:_ Done as described.
 
 **The list of findings**
 
-- [ ] **Show the findings in the bottom panel,** with tabs to switch between "Errors" and "Findings". The bottom bar was built for more than one tab. Each finding shows its place, type, whether it is resolved, and the start of its first comment. Sort them by place, in the order of the books, with whole-Bible findings first.
-- [ ] **Mark a finding resolved,** and undo that.
-- [ ] **Filter by resolved:** include or leave out resolved findings.
-- [ ] **Filter by type code.** A type is optional, and the codes are up to the user: there is no fixed list. Offer the codes used in the review, and allow choosing several, as well as findings with no type. Upper and lower case count as the same, so `Spelling` and `spelling` are one choice, but each finding keeps the code as it was written.
-- [ ] **Show how many findings are hidden** by the filters, so a short list isn't mistaken for a finished review.
+- [x] **Show the findings in the bottom panel,** with tabs to switch between "Errors" and "Findings". The bottom bar was built for more than one tab. Each finding shows its place, type, whether it is resolved, and the start of its first comment. Sort them by place, in the order of the books, with whole-Bible findings first. _Done:_ Done as described.
+- [x] **Mark a finding resolved,** and undo that. _Done:_ With a checkbox in the list and in the review panel.
+- [x] **Filter by resolved:** include or leave out resolved findings. _Done:_ Resolved findings are shown at first.
+- [x] **Filter by type code.** A type is optional, and the codes are up to the user: there is no fixed list. Offer the codes used in the review, and allow choosing several, as well as findings with no type. Upper and lower case count as the same, so `Spelling` and `spelling` are one choice, but each finding keeps the code as it was written. _Done:_ With no type chosen, all are shown.
+- [x] **Show how many findings are hidden** by the filters, so a short list isn't mistaken for a finished review. _Done:_ Done as described.
+- [ ] **Add a way to clear the filters** in one click, so that all findings show again. Suggested: a "Clear filters" button next to the number of hidden findings, shown only when a filter is on.
 
 **Moving to the text**
 
@@ -369,7 +371,7 @@ The user should be able to review the USFM and work through the feedback. A **re
 
 **Comments**
 
-- [ ] **Add, edit and remove comments** on a finding. A finding can have any number of them. It has no separate description: the first comment serves as one.
+- [x] **Add, edit and remove comments** on a finding. A finding can have any number of them. It has no separate description: the first comment serves as one. _Done:_ Done early, because a finding without comments says nothing. Empty comments are not saved.
 - [ ] **Give comments an optional name and date,** since a shared review is hard to follow without them. The name is a setting, empty at first, so the app never puts someone's name in a file without asking.
 
 **Fixes**
@@ -386,7 +388,7 @@ A **fix** is a change that a finding proposes. **Apply fix** makes that change i
 
 - [ ] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (which files the app may change) and 2.1 (what the sidebar and bottom bar are for). Describe the file format where other tools' authors can find it. Add the review panel, the findings panel and the new buttons to `UITerminology.md`.
 
-Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes.
+Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes. _The first part is done, with the comments but not their names and dates._
 
 Possible later, not part of this step: findings that cover a range of verses, combining the reviews of several people, and marking findings in the editor's text. Replacing text in a chapter, a book or the whole Bible would belong to the search panel, not to reviews.
 

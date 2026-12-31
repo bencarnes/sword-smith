@@ -3,6 +3,7 @@
  * `settings` tabs render the {@link SettingsPane}. Defaults to `editor` when omitted.
  */
 import type { Diagnostic, UsfmLanguageClient } from "../../language-service/protocol.js";
+import type { UsfmPaneEditorCursor } from "../usfm-pane/UsfmPane.js";
 import type { DocumentSessionManager } from "../../language-service/document-sessions.js";
 
 export type UsfmWorkspaceTabKind = "editor" | "settings";
@@ -118,7 +119,7 @@ export interface UsfmWorkspaceProps {
   /** Register a reader for a tab's live editor buffer; return value unregisters. */
   readonly onRegisterDocumentReader?: (tabId: string, reader: () => string) => () => void;
   /** Reports how to insert text at the cursor of a tab's editor; `null` when it has no editor. */
-  readonly onTabInsertTextChange?: (tabId: string, insertText: ((text: string) => void) | null) => void;
+  readonly onTabEditorCursorChange?: (tabId: string, cursor: UsfmPaneEditorCursor | null) => void;
   /**
    * Group id currently under an external drag (e.g. a file dragged from the shell sidebar), or null.
    * The workspace highlights this group's tab strip / empty slot to mirror in-workspace tab drags;

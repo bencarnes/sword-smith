@@ -230,7 +230,7 @@ func (a *App) ReadFilePickerHeader(path string) (string, error) {
 	return a.files.ReadPickerHeader(path)
 }
 
-// WriteFile writes an allowlisted file, such as a USFM file or a character palette.
+// WriteFile writes an allowlisted file, such as a USFM file, a character palette or a review.
 func (a *App) WriteFile(path string, content string) error {
 	return a.files.Write(path, []byte(content))
 }

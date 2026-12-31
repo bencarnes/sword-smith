@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react/pure";
 
-export { act, cleanup, fireEvent, render, screen, waitFor };
+export { act, cleanup, fireEvent, render, screen, waitFor, within };

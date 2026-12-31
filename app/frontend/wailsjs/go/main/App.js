@@ -14,8 +14,8 @@ export function GetSystemTheme() {
   return window['go']['main']['App']['GetSystemTheme']();
 }
 
-export function ListFolderPalettes() {
-  return window['go']['main']['App']['ListFolderPalettes']();
+export function ListFolderCompanions(arg1) {
+  return window['go']['main']['App']['ListFolderCompanions'](arg1);
 }
 
 export function ListRecentFolders() {
@@ -34,6 +34,10 @@ export function OpenFolder(arg1) {
   return window['go']['main']['App']['OpenFolder'](arg1);
 }
 
+export function PickCompanion(arg1) {
+  return window['go']['main']['App']['PickCompanion'](arg1);
+}
+
 export function PickFile() {
   return window['go']['main']['App']['PickFile']();
 }
@@ -42,8 +46,8 @@ export function PickFolder() {
   return window['go']['main']['App']['PickFolder']();
 }
 
-export function PickPalette() {
-  return window['go']['main']['App']['PickPalette']();
+export function ReadCompanion(arg1, arg2) {
+  return window['go']['main']['App']['ReadCompanion'](arg1, arg2);
 }
 
 export function ReadFile(arg1) {
@@ -54,12 +58,8 @@ export function ReadFilePickerHeader(arg1) {
   return window['go']['main']['App']['ReadFilePickerHeader'](arg1);
 }
 
-export function ReadPalette(arg1) {
-  return window['go']['main']['App']['ReadPalette'](arg1);
-}
-
-export function SavePaletteAs(arg1, arg2, arg3) {
-  return window['go']['main']['App']['SavePaletteAs'](arg1, arg2, arg3);
+export function SaveCompanionAs(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SaveCompanionAs'](arg1, arg2, arg3, arg4);
 }
 
 export function SaveSettings(arg1) {

@@ -151,17 +151,17 @@ export function createFixtureUsfmShellHost(options: FixtureUsfmShellHostOptions 
       if (full == null) return null;
       return scanUsfmPickerHeaderFromText(full).headerUsfm;
     },
-    async listFolderPalettes() {
+    async listFolderCompanions() {
       return { folderPath: host.folderPath, files: [] };
     },
-    async readPalette(path) {
-      throw new Error(`no such palette: ${path}`);
+    async readCompanion(_kind, path) {
+      throw new Error(`no such file: ${path}`);
     },
-    async pickPalette() {
+    async pickCompanion() {
       return null;
     },
-    async savePalette() {},
-    async savePaletteAs() {
+    async saveCompanion() {},
+    async saveCompanionAs() {
       return null;
     },
     async loadSettings() {

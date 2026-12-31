@@ -34,11 +34,11 @@ A **USFM file** is a file whose name ends in `.usfm` or `.sfm`.
 
 **1.9** The app must stay quick to type in, even with the longest books of the Bible.
 
-**1.10** The app must open and change only USFM files, [character palettes](#17-the-character-palette) and the file that holds its own settings.
+**1.10** The app must open and change only USFM files, [character palettes](#17-the-character-palette), [reviews](#18-reviews) and the file that holds its own settings.
 
 ## 2. The window
 
-**2.1** The window must have three main parts: the [sidebar](UITerminology.md#shell-whole-window) for finding files and entering special characters, the [workspace](UITerminology.md#workspace-editing-area) for working on them, and the [bottom bar](UITerminology.md#shell-whole-window) for problems found in them.
+**2.1** The window must have three main parts: the [sidebar](UITerminology.md#shell-whole-window) for finding files, entering special characters and reviewing, the [workspace](UITerminology.md#workspace-editing-area) for working on them, and the [bottom bar](UITerminology.md#shell-whole-window) for problems found in them, by the app or by a reviewer.
 
 **2.2** The user must be able to collapse the sidebar and the bottom bar to give the workspace more room.
 
@@ -278,3 +278,31 @@ A **palette file** holds the characters of a palette. It is a UTF-8 text file in
 **17.11** The app must ask the user before a palette with unsaved changes is replaced or closed.
 
 **17.12** If a palette file cannot be loaded or saved, the app must say so and give the reason. This includes files that are not UTF-8 text, have the wrong structure or were made by a newer version of the app.
+
+## 18. Reviews
+
+A **review** is a list of findings about the USFM files in a folder. A **finding** says what someone noticed, and where. It can be about a verse, a chapter, a book or the whole Bible.
+
+A **review file** holds a review. Its name ends in `.usfmrev`, and [ReviewFileFormat.md](ReviewFileFormat.md) describes what is in it.
+
+**18.1** The user must be able to start a new review, load one from a review file, and save it to the same file or another one, in the [review panel](UITerminology.md#sidebar-panels).
+
+**18.2** The app must load the review file of the current folder in the same way as a palette file, as in 17.9 and 17.10.
+
+**18.3** The app must ask the user before a review with unsaved changes is replaced or closed.
+
+**18.4** If a review file cannot be loaded or saved, the app must say so and give the reason. It must refuse a file that has anything it does not know, because saving would lose that.
+
+**18.5** The user must be able to add and remove findings. A new finding must start at the verse where the cursor is. The app must ask before removing a finding that has comments.
+
+**18.6** The user must be able to change the place and the type of a finding. A type is optional, and can be any text.
+
+**18.7** A finding must be able to have any number of comments. The user must be able to add, change and remove them.
+
+**18.8** The user must be able to mark a finding as resolved, and to undo that.
+
+**18.9** The [findings panel](UITerminology.md#bottom-panel-contents) must list the findings in the order of their places, with each one's place, type and first comment, and whether it is resolved.
+
+**18.10** The user must be able to leave out the resolved findings, and to show only findings of certain types. The app must show how many findings are hidden.
+
+**18.11** Clicking a finding in the findings panel must show its details in the review panel.

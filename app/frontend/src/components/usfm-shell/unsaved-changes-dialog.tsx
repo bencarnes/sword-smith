@@ -9,7 +9,7 @@ export interface UnsavedChangesDialogProps {
   readonly onCancel: () => void;
 }
 
-/** Modal prompt when closing a tab, a character palette or the app with unsaved changes. */
+/** Modal prompt when closing a tab, a character palette, a review or the app with unsaved changes. */
 export function UnsavedChangesDialog({
   fileName,
   saveError,

@@ -6,6 +6,10 @@
  */
 
 export { scanUsfmBookCode } from "./book-identifiers/usfm-book-code-scan.js";
+export {
+  getStandardUsfmBookOrderIndex,
+  STANDARD_USFM_BOOK_IDENTIFIERS,
+} from "./book-identifiers/standard-book-identifiers.js";
 export { scanUsfmPickerHeaderFromText } from "./book-identifiers/usfm-picker-header-scan.js";
 export { buildUsfmFilePickerGroups } from "./book-identifiers/usfm-file-picker-model.js";
 export type {
@@ -18,4 +22,6 @@ export {
   chapterNumberAtOrBeforeSourceOffset,
   listChapterMarkersInUsfm,
 } from "./list-chapter-markers-in-usfm.js";
+export { usfmPlaceAtOffset } from "./usfm-place.js";
+export type { UsfmPlace } from "./usfm-place.js";
 export type { ChapterMarkerInBook } from "./list-chapter-markers-in-usfm.js";

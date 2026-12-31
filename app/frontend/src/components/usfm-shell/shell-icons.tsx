@@ -136,3 +136,22 @@ export function OpenFileIcon({ label }: { readonly label?: string }) {
     </Svg>
   );
 }
+
+/** A speech balloon with quotation marks — review tab. */
+export function QuoteBalloonIcon({ label }: { readonly label?: string }) {
+  return (
+    <Svg label={label}>
+      <path d="M5 3.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4.5v-4.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" />
+      <path d="M10.5 7.5v2.8c0 1.3-.7 2-2 2.3M7.8 7.5h2.7v2.6H7.8zM16.2 7.5v2.8c0 1.3-.7 2-2 2.3M13.5 7.5h2.7v2.6h-2.7z" />
+    </Svg>
+  );
+}
+
+/** A list with a check mark — findings tab. */
+export function FindingsIcon({ label }: { readonly label?: string }) {
+  return (
+    <Svg label={label}>
+      <path d="m3 6 1.8 1.8L8 4.5M11.5 6H21M11.5 12H21M11.5 18H21M4 12h3M4 18h3" />
+    </Svg>
+  );
+}

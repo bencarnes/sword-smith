@@ -61,6 +61,8 @@ export interface UsfmEditorHandle {
   selectSourceRange(from: number, to?: number): void;
   /** Replace the selection with `text`, as one undoable edit, and focus the editor. */
   insertText(text: string): void;
+  /** Offset of the cursor, or of the start of the selection; `null` if no view. */
+  getCursorOffset(): number | null;
   /** Convert a 1-based line / 0-based column to a clamped source offset, or `null` if no view. */
   lineColumnToOffset(line: number, column: number): number | null;
   /** Open the find bar (same as Ctrl+F). */
@@ -261,6 +263,9 @@ export const UsfmEditor = forwardRef<UsfmEditorHandle, UsfmEditorProps>(function
         userEvent: "input",
       });
       view.focus();
+    },
+    getCursorOffset() {
+      return viewRef.current?.state.selection.main.from ?? null;
     },
     lineColumnToOffset(line: number, column: number) {
       const view = viewRef.current;

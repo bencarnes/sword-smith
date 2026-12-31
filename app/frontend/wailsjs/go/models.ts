@@ -138,6 +138,22 @@ export namespace engine {
 
 export namespace main {
 	
+	export class CompanionFile {
+	    path: string;
+	    name: string;
+	    content: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompanionFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.name = source["name"];
+	        this.content = source["content"];
+	    }
+	}
 	export class DiagnosticsResult {
 	    version: number;
 	    diagnostics: usfm.Diagnostic[];
@@ -184,13 +200,13 @@ export namespace main {
 	        this.name = source["name"];
 	    }
 	}
-	export class FolderPalettes {
+	export class FolderCompanions {
 	    folderPath: string;
 	    files: FileEntry[];
 	    error: string;
 	
 	    static createFrom(source: any = {}) {
-	        return new FolderPalettes(source);
+	        return new FolderCompanions(source);
 	    }
 	
 	    constructor(source: any = {}) {
@@ -230,22 +246,6 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.label = source["label"];
 	        this.folderPath = source["folderPath"];
-	    }
-	}
-	export class PaletteFile {
-	    path: string;
-	    name: string;
-	    content: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new PaletteFile(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.path = source["path"];
-	        this.name = source["name"];
-	        this.content = source["content"];
 	    }
 	}
 	export class PreviewResult {

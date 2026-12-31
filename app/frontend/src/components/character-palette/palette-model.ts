@@ -1,3 +1,5 @@
+import { parseVersionedJson, wrongStructure } from "../companion-file/versioned-json.js";
+
 /**
  * The characters of a palette, in order. One entry can be several characters in Unicode,
  * such as a letter with a combining accent.
@@ -13,31 +15,11 @@ const ONLY_INVISIBLE = new RegExp(`^${INVISIBLE}+$`, "u");
 /** Also the combining marks that would attach to the quotation mark or code before them. */
 const NEEDS_CODE = new RegExp(String.raw`^\p{M}+|${INVISIBLE}\p{M}*`, "gu");
 
-function wrongStructure(problem: string): Error {
-  return new Error(`the file is not a character palette: ${problem}`);
-}
-
 /** Read the text of a palette file. Throws an error with the reason if that is not possible. */
 export function parsePalette(content: string): PaletteCharacters {
-  let data: unknown;
-  try {
-    data = JSON.parse(content.replace(/^\uFEFF/, ""));
-  } catch (error) {
-    throw new Error(`the file is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) {
-    throw wrongStructure("it must hold a JSON object");
-  }
-  const { version, characters } = data as { version?: unknown; characters?: unknown };
-  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
-    throw wrongStructure('"version" must be a whole number, 1 or higher');
-  }
-  // Check this first: a newer version may have another structure.
-  if (version > FORMAT_VERSION) {
-    throw new Error("the file was made by a newer version of the app; update the app to open it");
-  }
+  const { characters } = parseVersionedJson(content, "a character palette", FORMAT_VERSION);
   if (!Array.isArray(characters) || !characters.every((c) => typeof c === "string" && c !== "")) {
-    throw wrongStructure('"characters" must be a list of texts that are not empty');
+    throw wrongStructure("a character palette", '"characters" must be a list of texts that are not empty');
   }
   return characters as string[];
 }

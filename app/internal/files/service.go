@@ -13,7 +13,7 @@ import (
 
 var chapterLinePattern = regexp.MustCompile(`^\s*\\c(\s|$)`)
 
-// ErrNotUTF8 is returned for USFM files and palettes that are not UTF-8 text. Their text cannot
+// ErrNotUTF8 is returned for files other than the session file that are not UTF-8 text. Their text cannot
 // be passed to the frontend intact: the bytes that are not UTF-8 would be replaced,
 // and saving would then write the replacements to the file.
 var ErrNotUTF8 = errors.New("the file is not UTF-8 text; use another editor to convert it to UTF-8 first")
@@ -25,7 +25,7 @@ func NewService() *Service {
 	return &Service{}
 }
 
-// Read returns the content of an allowlisted file. USFM files and palettes must be UTF-8.
+// Read returns the content of an allowlisted file. All but the session file must be UTF-8.
 func (s *Service) Read(path string) ([]byte, error) {
 	if !AllowedForRead(path) {
 		return nil, fmt.Errorf("%w: %s", ErrAccessDenied, path)
@@ -34,7 +34,7 @@ func (s *Service) Read(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if (IsUsfmPath(path) || IsPalettePath(path)) && !utf8.Valid(raw) {
+	if !IsSessionPath(path) && !utf8.Valid(raw) {
 		return nil, ErrNotUTF8
 	}
 	return raw, nil

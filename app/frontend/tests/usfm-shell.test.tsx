@@ -58,17 +58,17 @@ function makeHost(
       const f = files.find((x) => x.id === id);
       return f ? f.usfm : null;
     },
-    async listFolderPalettes() {
+    async listFolderCompanions() {
       return { folderPath: host.folderPath, files: [] };
     },
-    async readPalette(path) {
-      throw new Error(`no such palette: ${path}`);
+    async readCompanion(_kind, path) {
+      throw new Error(`no such file: ${path}`);
     },
-    async pickPalette() {
+    async pickCompanion() {
       return null;
     },
-    async savePalette() {},
-    async savePaletteAs() {
+    async saveCompanion() {},
+    async saveCompanionAs() {
       return null;
     },
     async loadSettings() {

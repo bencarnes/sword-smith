@@ -2,18 +2,18 @@ import type { ApplicationSettings } from "../components/settings-pane/index.js";
 import type { UsfmShellHost } from "../components/usfm-shell/index.js";
 import {
   GetHostInfo,
-  ListFolderPalettes,
+  ListFolderCompanions,
   ListRecentFolders,
   ListUsfmFiles,
   LoadSettings,
   OpenFolder,
   PickFile,
   PickFolder,
-  PickPalette,
+  PickCompanion,
   ReadFile,
   ReadFilePickerHeader,
-  ReadPalette,
-  SavePaletteAs,
+  ReadCompanion,
+  SaveCompanionAs,
   SaveSettings,
   WriteFile,
 } from "../../wailsjs/go/main/App.js";
@@ -75,20 +75,20 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
     async writeFile(fileId: string, content: string) {
       await WriteFile(fileId, content);
     },
-    async listFolderPalettes() {
-      return ListFolderPalettes();
+    async listFolderCompanions(kind) {
+      return ListFolderCompanions(kind);
     },
-    async readPalette(path: string) {
-      return ReadPalette(path);
+    async readCompanion(kind, path) {
+      return ReadCompanion(kind, path);
     },
-    async pickPalette() {
-      return PickPalette();
+    async pickCompanion(kind) {
+      return PickCompanion(kind);
     },
-    async savePalette(path: string, content: string) {
+    async saveCompanion(path: string, content: string) {
       await WriteFile(path, content);
     },
-    async savePaletteAs({ currentPath, folderPath, content }) {
-      return SavePaletteAs(currentPath, folderPath, content);
+    async saveCompanionAs({ kind, currentPath, folderPath, content }) {
+      return SaveCompanionAs(kind, currentPath, folderPath, content);
     },
     async loadSettings() {
       const settings = await LoadSettings();

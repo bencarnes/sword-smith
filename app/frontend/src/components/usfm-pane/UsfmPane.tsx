@@ -97,10 +97,10 @@ export interface UsfmPaneProps {
   /** Register a reader for the live editor buffer with the shell. */
   readonly onRegisterDocumentReader?: (readDocument: () => string) => void | (() => void);
   /**
-   * Reports a function that inserts text at the editor's cursor, or `null` when there is no
-   * editor: in preview-only mode, and when the pane unmounts.
+   * Reports how to use the editor's cursor, or `null` when there is no editor: in preview-only
+   * mode, and when the pane unmounts.
    */
-  readonly onInsertTextChange?: (insertText: ((text: string) => void) | null) => void;
+  readonly onEditorCursorChange?: (cursor: UsfmPaneEditorCursor | null) => void;
   /**
    * When set together with `toolbarActive`, chapter navigation, scroll sync, and view mode render
    * into this host element (for example the strip to the right of editor tabs).
@@ -126,6 +126,13 @@ export interface UsfmPaneProps {
    * Forces view mode to include the editor when emitted from preview.
    */
   readonly selectionRequest?: UsfmPaneSelectionRequest;
+}
+
+export interface UsfmPaneEditorCursor {
+  /** Insert text at the cursor, in place of any selected text. */
+  insertText(text: string): void;
+  /** Offset of the cursor, or of the start of the selection. */
+  getOffset(): number | null;
 }
 
 export interface UsfmPaneSelectionRequest {
@@ -162,7 +169,7 @@ export function UsfmPane({
   documentKey,
   onDiagnostics,
   onRegisterDocumentReader,
-  onInsertTextChange,
+  onEditorCursorChange,
   toolbarMount,
   toolbarActive = true,
   defaultViewMode = "split",
@@ -350,13 +357,16 @@ export function UsfmPane({
     return onRegisterDocumentReader(registerDocumentReader) ?? undefined;
   }, [onRegisterDocumentReader, registerDocumentReader]);
 
-  const onInsertTextChangeRef = useRef(onInsertTextChange);
-  onInsertTextChangeRef.current = onInsertTextChange;
+  const onEditorCursorChangeRef = useRef(onEditorCursorChange);
+  onEditorCursorChangeRef.current = onEditorCursorChange;
   const hasEditor = viewMode !== "preview";
   useEffect(() => {
     if (!hasEditor) return;
-    onInsertTextChangeRef.current?.((text) => editorRef.current?.insertText(text));
-    return () => onInsertTextChangeRef.current?.(null);
+    onEditorCursorChangeRef.current?.({
+      insertText: (text) => editorRef.current?.insertText(text),
+      getOffset: () => editorRef.current?.getCursorOffset() ?? null,
+    });
+    return () => onEditorCursorChangeRef.current?.(null);
   }, [hasEditor]);
 
   const handleDirty = useCallback(() => {
