@@ -372,7 +372,7 @@ The user should be able to review the USFM and work through the feedback. A **re
 **Comments**
 
 - [x] **Add, edit and remove comments** on a finding. A finding can have any number of them. It has no separate description: the first comment serves as one. _Done:_ Done early, because a finding without comments says nothing. Empty comments are not saved.
-- [ ] **Give comments an optional name and date,** since a shared review is hard to follow without them. The name is a setting, empty at first, so the app never puts someone's name in a file without asking.
+- [x] **Give comments an optional name and date,** since a shared review is hard to follow without them. The name is a setting, empty at first, so the app never puts someone's name in a file without asking. _Done:_ New comments get both, the date always. Changing the text of a comment keeps its name and date. The review panel says where to enter a name while there is none.
 
 **Fixes**
 
@@ -388,7 +388,7 @@ A **fix** is a change that a finding proposes. **Apply fix** makes that change i
 
 - [ ] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (which files the app may change) and 2.1 (what the sidebar and bottom bar are for). Describe the file format where other tools' authors can find it. Add the review panel, the findings panel and the new buttons to `UITerminology.md`.
 
-Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes. _The first part is done, with the comments but not their names and dates._
+Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes. _Only the fixes are left, and exporting the schema._
 
 Possible later, not part of this step: findings that cover a range of verses, combining the reviews of several people, and marking findings in the editor's text. Replacing text in a chapter, a book or the whole Bible would belong to the search panel, not to reviews.
 

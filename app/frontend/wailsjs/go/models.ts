@@ -333,6 +333,7 @@ export namespace session {
 	
 	export class ApplicationSettings {
 	    theme: string;
+	    reviewerName?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ApplicationSettings(source);
@@ -341,6 +342,7 @@ export namespace session {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.theme = source["theme"];
+	        this.reviewerName = source["reviewerName"];
 	    }
 	}
 	export class RecentFolder {

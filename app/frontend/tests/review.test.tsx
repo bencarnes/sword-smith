@@ -283,4 +283,37 @@ describe("review", () => {
     await clickRow("GEN");
     await waitFor(async () => expect(await atCursor()).toBe("\\v 2 there"));
   });
+
+  it("puts the name from the settings on new comments only", async () => {
+    const { host } = await renderReview();
+    fireEvent.click(rows()[1]!.querySelector("button")!);
+    const details = () => screen.getByTestId("finding-details").textContent!;
+    expect(details()).toContain("enter it in the settings");
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    setField("Comment 2", "Without a name");
+
+    click("usfm-shell-sidebar-settings");
+    // Typed key by key: the last save must win, even if an earlier one is slow.
+    const saveSettings = host.saveSettings.bind(host);
+    host.saveSettings = async (next) => {
+      await new Promise((resolve) => setTimeout(resolve, next.reviewerName === "R" ? 20 : 0));
+      await saveSettings(next);
+    };
+    for (const value of ["R", "Ruth"]) {
+      fireEvent.change(screen.getByTestId("settings-reviewer-name"), { target: { value } });
+    }
+    await waitFor(async () => expect(await host.loadSettings()).toMatchObject({ reviewerName: "Ruth" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    setField("Comment 3", "With a name");
+    expect(details()).not.toContain("enter it in the settings");
+    expect(details().match(/Ruth/g)).toHaveLength(1);
+    await act(async () => click("review-save"));
+    const saved = parseReview((await host.readCompanion("review", "/a/x.usfmrev")).content);
+    expect(saved.findings[0]!.comments).toMatchObject([
+      { text: "Typo", author: undefined, date: undefined },
+      { text: "Without a name", author: undefined, date: expect.any(String) },
+      { text: "With a name", author: "Ruth", date: expect.any(String) },
+    ]);
+  });
 });

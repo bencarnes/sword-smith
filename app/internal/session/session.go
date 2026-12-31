@@ -9,6 +9,8 @@ type RecentFolder struct {
 // ApplicationSettings mirrors the frontend settings shape.
 type ApplicationSettings struct {
 	Theme string `json:"theme"`
+	// ReviewerName is put on new review comments. Empty until the user enters one.
+	ReviewerName string `json:"reviewerName,omitempty"`
 }
 
 // Data is persisted in SwordSmith_Session.json.

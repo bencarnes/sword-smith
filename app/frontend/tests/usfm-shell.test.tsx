@@ -436,7 +436,7 @@ describe("UsfmShell", () => {
     // Selecting "light" persists through the host and updates the resolved theme.
     const light = screen.getByTestId("settings-theme-option-light").querySelector("input")!;
     fireEvent.click(light);
-    expect(store.value).toEqual({ theme: "light" });
+    await waitFor(() => expect(store.value).toEqual({ theme: "light" }));
     await waitFor(() =>
       expect(screen.getByTestId("theme-scope").getAttribute("data-theme")).toBe("light"),
     );

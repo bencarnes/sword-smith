@@ -148,9 +148,18 @@ function newId(review: Review): string {
   }
 }
 
-/** A finding at `place` that is not in the review yet, with an empty comment to fill in. */
-export function newFinding(review: Review, place: UsfmPlace): Finding {
-  return { id: newId(review), ...place, resolved: false, comments: [{ text: "" }] };
+/** An empty comment to fill in, with the current time and, if there is one, the user's name. */
+export function newComment(author: string | undefined): ReviewComment {
+  return {
+    text: "",
+    author: author?.trim() || undefined,
+    date: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+  };
+}
+
+/** A finding at `place` that is not in the review yet. */
+export function newFinding(review: Review, place: UsfmPlace, comment: ReviewComment): Finding {
+  return { id: newId(review), ...place, resolved: false, comments: [comment] };
 }
 
 export function updateFinding(review: Review, id: string, change: (finding: Finding) => Finding): Review {
@@ -188,6 +197,16 @@ export function withLevel(finding: Finding, level: FindingLevel, suggestion: Usf
 export function placeLabel({ book, chapter, verse }: UsfmPlace): string {
   if (book == null) return "Whole Bible";
   return `${book}${chapter == null ? "" : ` ${chapter}`}${verse == null ? "" : `:${verse}`}`;
+}
+
+/** The date of a comment in the user's own time and format, or as it is if it is no date. */
+export function commentDateLabel(date: string): string {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return date;
+  // A date without a time is the same day everywhere.
+  return /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? parsed.toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" })
+    : parsed.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 const numericCollator = new Intl.Collator("en", { numeric: true });

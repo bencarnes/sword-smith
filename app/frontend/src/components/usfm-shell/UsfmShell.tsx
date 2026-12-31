@@ -1031,7 +1031,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                 onLoadFolderFile={(path) => void review.file.loadFolderFile(path)}
                 onSave={() => saveFromPanel("review", () => review.file.save())}
                 onSaveAs={() => saveFromPanel("review", () => review.file.saveAs())}
-                onAddFinding={() => review.addFinding(currentPlace())}
+                onAddFinding={(comment) => review.addFinding(currentPlace(), comment)}
                 onChangeFinding={review.changeFinding}
                 onRemoveFinding={review.removeFinding}
               />

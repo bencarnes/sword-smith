@@ -25,6 +25,8 @@ export interface SettingsContextValue {
   setSettings(next: ApplicationSettings): void;
   /** Convenience updater for the theme setting. */
   setTheme(theme: UiTheme): void;
+  /** Convenience updater for the name on review comments. */
+  setReviewerName(name: string): void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -63,26 +65,34 @@ export function SettingsProvider({ host, children }: SettingsProviderProps) {
     };
   }, [host]);
 
+  // One at a time: typing a name saves on every key, and an older save must not finish last.
+  const savingRef = useRef<Promise<void>>(Promise.resolve());
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
   const setSettings = useCallback((next: ApplicationSettings) => {
+    settingsRef.current = next;
     setSettingsState(next);
-    void hostRef.current.saveSettings(next);
+    savingRef.current = savingRef.current
+      .then(() => hostRef.current.saveSettings(next))
+      .catch((error: unknown) => console.error("could not save the settings:", error));
   }, []);
 
   const setTheme = useCallback(
     (theme: UiTheme) => {
-      setSettingsState((prev) => {
-        if (prev.theme === theme) return prev;
-        const next = { ...prev, theme };
-        void hostRef.current.saveSettings(next);
-        return next;
-      });
+      if (settingsRef.current.theme !== theme) setSettings({ ...settingsRef.current, theme });
     },
-    [],
+    [setSettings],
+  );
+
+  const setReviewerName = useCallback(
+    (reviewerName: string) => setSettings({ ...settingsRef.current, reviewerName }),
+    [setSettings],
   );
 
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings, loading, setSettings, setTheme }),
-    [settings, loading, setSettings, setTheme],
+    () => ({ settings, loading, setSettings, setTheme, setReviewerName }),
+    [settings, loading, setSettings, setTheme, setReviewerName],
   );
 
   return (

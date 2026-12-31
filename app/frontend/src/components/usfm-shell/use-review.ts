@@ -11,6 +11,7 @@ import {
   type Finding,
   type FindingFilter,
   type Review,
+  type ReviewComment,
 } from "../review/review-model.js";
 import { useCompanionFile, type CompanionFormat, type UseCompanionFileOptions } from "./use-companion-file.js";
 
@@ -54,8 +55,8 @@ export function useReview(options: Omit<UseCompanionFileOptions<Review>, "format
     selectFinding,
     changeFinding,
     /** Add a finding at `place` and select it. */
-    addFinding: (place: UsfmPlace) => {
-      const finding = newFinding(review, place);
+    addFinding: (place: UsfmPlace, comment: ReviewComment) => {
+      const finding = newFinding(review, place, comment);
       edit((r) => ({ ...r, findings: [...r.findings, finding] }));
       selectFinding(finding.id);
     },

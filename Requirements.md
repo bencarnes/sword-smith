@@ -232,7 +232,9 @@ Some markers come in pairs, with an **end marker** that closes what the first on
 
 **15.3** Until the user chooses, the app must use the computer's setting.
 
-**15.4** A change to a setting must take effect at once.
+**15.4** The user must be able to enter a name for review comments. It must be empty at first, and the app must not add a name to comments until the user enters one.
+
+**15.5** A change to a setting must take effect at once.
 
 ## 16. Remembering between uses
 
@@ -297,7 +299,7 @@ A **review file** holds a review. Its name ends in `.usfmrev`, and [ReviewFileFo
 
 **18.6** The user must be able to change the place and the type of a finding. A type is optional, and can be any text.
 
-**18.7** A finding must be able to have any number of comments. The user must be able to add, change and remove them.
+**18.7** A finding must be able to have any number of comments. The user must be able to add, change and remove them. A new comment must get the date and time, and the name that the user entered in the settings.
 
 **18.8** The user must be able to mark a finding as resolved, and to undo that.
 

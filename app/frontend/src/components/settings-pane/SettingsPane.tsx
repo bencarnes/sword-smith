@@ -8,12 +8,13 @@ export interface SettingsPaneProps {
 
 /**
  * A workspace pane for editing application settings. Exposes the color theme as a set of radio
- * options. Reads and writes the settings store directly via {@link useSettings}, so it must be
+ * options, and the name for review comments. Reads and writes the settings store directly via {@link useSettings}, so it must be
  * rendered within a `SettingsProvider`.
  */
 export function SettingsPane({ className }: SettingsPaneProps) {
-  const { settings, setTheme } = useSettings();
+  const { settings, setTheme, setReviewerName } = useSettings();
   const themeGroupName = useId();
+  const reviewerNameId = useId();
 
   return (
     <div
@@ -27,7 +28,7 @@ export function SettingsPane({ className }: SettingsPaneProps) {
           <h2 id={`${themeGroupName}-label`} className="text-sm font-semibold text-gray-900 dark:text-gray-100">
             Theme
           </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose how USFM Tools looks.</p>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose how SwordSmith looks.</p>
 
           <div role="radiogroup" aria-labelledby={`${themeGroupName}-label`} className="mt-3 flex flex-col gap-2">
             {UI_THEME_OPTIONS.map((opt) => {
@@ -58,6 +59,25 @@ export function SettingsPane({ className }: SettingsPaneProps) {
               );
             })}
           </div>
+        </section>
+
+        <section className="mt-6">
+          <label htmlFor={reviewerNameId} className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+            Your name in reviews
+          </label>
+          <p id={`${reviewerNameId}-help`} className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Added to the comments you write from now on, and saved in the review file. Leave it empty to add no name.
+          </p>
+          <input
+            id={reviewerNameId}
+            aria-describedby={`${reviewerNameId}-help`}
+            value={settings.reviewerName ?? ""}
+            onChange={(e) => setReviewerName(e.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+            className="mt-3 w-full max-w-sm rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+            data-testid="settings-reviewer-name"
+          />
         </section>
       </div>
     </div>

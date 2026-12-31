@@ -6,14 +6,18 @@ import {
   type CompanionFileActions,
   type CompanionFileInfo,
 } from "../companion-file/CompanionFilePanel.js";
+import { useSettings } from "../settings-pane/settings-context.js";
 import {
+  commentDateLabel,
   findingLevel,
+  newComment,
   placeLabel,
   usedTypes,
   withLevel,
   type Finding,
   type FindingLevel,
   type Review,
+  type ReviewComment,
 } from "./review-model.js";
 
 export interface ReviewPanelProps extends CompanionFileActions {
@@ -26,7 +30,8 @@ export interface ReviewPanelProps extends CompanionFileActions {
   readonly selected: Finding | null;
   /** The place of the cursor in the active editor. */
   readonly currentPlace: () => UsfmPlace;
-  readonly onAddFinding: () => void;
+  /** Add a finding with this comment, which is still empty. */
+  readonly onAddFinding: (comment: ReviewComment) => void;
   readonly onChangeFinding: (id: string, change: (finding: Finding) => Finding) => void;
   readonly onRemoveFinding: (id: string) => void;
 }
@@ -52,6 +57,8 @@ export function ReviewPanel({
   onRemoveFinding,
   ...fileProps
 }: ReviewPanelProps) {
+  const { reviewerName } = useSettings().settings;
+
   return (
     <CompanionFilePanel
       {...fileProps}
@@ -59,7 +66,12 @@ export function ReviewPanel({
       noneText="No review is loaded."
       folderListLabel="Reviews in this folder:"
       headerAction={
-        <button type="button" className={panelButtonClass} onClick={onAddFinding} data-testid="review-add-finding">
+        <button
+          type="button"
+          className={panelButtonClass}
+          onClick={() => onAddFinding(newComment(reviewerName))}
+          data-testid="review-add-finding"
+        >
           Add finding
         </button>
       }
@@ -71,6 +83,7 @@ export function ReviewPanel({
             finding={selected}
             types={[...usedTypes(review).values()].filter((t) => t != null)}
             currentPlace={currentPlace}
+            reviewerName={reviewerName}
             onChange={(change) => onChangeFinding(selected.id, change)}
             onRemove={() => onRemoveFinding(selected.id)}
           />
@@ -90,12 +103,14 @@ function FindingDetails({
   finding,
   types,
   currentPlace,
+  reviewerName,
   onChange,
   onRemove,
 }: {
   readonly finding: Finding;
   readonly types: readonly string[];
   readonly currentPlace: () => UsfmPlace;
+  readonly reviewerName: string | undefined;
   readonly onChange: (change: (finding: Finding) => Finding) => void;
   readonly onRemove: () => void;
 }) {
@@ -196,8 +211,8 @@ function FindingDetails({
         {finding.comments.map((comment, index) => (
           <div key={index} className="flex flex-col gap-1">
             {comment.author || comment.date ? (
-              <p className="break-words text-xs text-gray-600 dark:text-gray-400">
-                {[comment.author, comment.date].filter(Boolean).join(", ")}
+              <p className="break-words text-xs text-gray-600 dark:text-gray-400" title={comment.date}>
+                {[comment.author, comment.date && commentDateLabel(comment.date)].filter(Boolean).join(", ")}
               </p>
             ) : null}
             <textarea
@@ -222,10 +237,18 @@ function FindingDetails({
         <button
           type="button"
           className={`${panelButtonClass} self-start`}
-          onClick={() => onChange((f) => ({ ...f, comments: [...f.comments, { text: "" }] }))}
+          onClick={() => {
+            const comment = newComment(reviewerName);
+            onChange((f) => ({ ...f, comments: [...f.comments, comment] }));
+          }}
         >
           Add comment
         </button>
+        {reviewerName?.trim() ? null : (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            To put your name on new comments, enter it in the settings.
+          </p>
+        )}
       </div>
 
       {fix ? (

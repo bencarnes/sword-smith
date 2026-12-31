@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
+  commentDateLabel,
   EMPTY_REVIEW,
   listFindings,
+  newComment,
   newFinding,
   NO_FILTER,
   parseReview,
@@ -111,7 +113,7 @@ describe("review file format", () => {
 
 describe("editing a review", () => {
   it("adds, changes and removes findings", () => {
-    const added = newFinding(EMPTY_REVIEW, { book: "GEN" });
+    const added = newFinding(EMPTY_REVIEW, { book: "GEN" }, newComment(undefined));
     expect(added.id).toMatch(/^[0-9a-f]{8}$/);
     const review = updateFinding({ findings: [added, finding("b")] }, added.id, (f) => ({ ...f, type: "x" }));
     expect(review.findings.map((f) => f.type)).toEqual(["x", undefined]);
@@ -127,6 +129,25 @@ describe("editing a review", () => {
     expect(label(finding("a", { book: "GEN", chapter: "4", verse: "2" }), "chapter")).toBe("GEN 4");
     expect(label(finding("a", { book: "GEN", chapter: "4" }), "book")).toBe("GEN");
     expect(label(finding("a", { book: "GEN" }), "bible")).toBe("Whole Bible");
+  });
+});
+
+describe("names and dates of comments", () => {
+  it("puts the time on a new comment, and a name only if there is one", () => {
+    const comment = newComment(" Ruth ");
+    expect(comment).toMatchObject({ text: "", author: "Ruth" });
+    expect(comment.date).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    expect(Math.abs(Date.parse(comment.date!) - Date.now())).toBeLessThan(5000);
+    expect(newComment("  ").author).toBeUndefined();
+    expect(newComment(undefined).author).toBeUndefined();
+  });
+
+  it("shows dates in a readable form, but leaves other text alone", () => {
+    expect(commentDateLabel("last week")).toBe("last week");
+    const day = commentDateLabel("2026-12-31");
+    expect(day).toContain("31");
+    expect(day).not.toContain(":");
+    expect(commentDateLabel("2026-12-15T12:30:00Z")).toMatch(/2026.*:30/);
   });
 });
 

@@ -102,7 +102,7 @@ change requests so it is clear which part is meant. Each entry gives the
 
 | Term | Description | Code |
 |------|-------------|------|
-| **Settings page** (settings tab) | A special singleton tab (opened from the activity bar gear) that holds app settings, currently the **Theme** choice: Light / Dark / System. It has no pane toolbar and no diagnostics. | `settings-pane/SettingsPane.tsx` |
+| **Settings page** (settings tab) | A special singleton tab (opened from the activity bar gear) that holds app settings, currently the **Theme** choice (Light / Dark / System) and **Your name in reviews**. It has no pane toolbar and no diagnostics. | `settings-pane/SettingsPane.tsx` |
 
 ## Easily confused terms
 

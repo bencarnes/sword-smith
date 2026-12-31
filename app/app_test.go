@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/usfm-tools/sword-smith/internal/session"
 )
 
 const (
@@ -125,5 +127,19 @@ func TestFileEntryFor(t *testing.T) {
 	}
 	if got := app.fileEntryFor(filepath.Join(link, "GEN.usfm")); got != inFolder {
 		t.Errorf("file in the folder by another path: got %+v", got)
+	}
+}
+
+func TestReviewerNameIsRemembered(t *testing.T) {
+	dir := t.TempDir()
+	app := NewApp()
+	app.initSession(dir)
+	if err := app.SaveSettings(session.ApplicationSettings{Theme: "system", ReviewerName: "Ruth"}); err != nil {
+		t.Fatal(err)
+	}
+	restarted := NewApp()
+	restarted.initSession(dir)
+	if got := restarted.LoadSettings(); got == nil || got.ReviewerName != "Ruth" {
+		t.Errorf("settings after restart = %+v, want the name Ruth", got)
 	}
 }

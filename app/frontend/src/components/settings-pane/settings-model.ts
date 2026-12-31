@@ -9,6 +9,8 @@ export type UiTheme = "light" | "dark" | "system";
 
 export interface ApplicationSettings {
   readonly theme: UiTheme;
+  /** Put on new review comments. Missing or empty until the user enters one. */
+  readonly reviewerName?: string;
 }
 
 /** Defaults used until a host returns persisted settings. */
