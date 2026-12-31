@@ -280,6 +280,39 @@ Possible later, not part of this step: a list of recent files, dropping a file o
 - [x] **Build releases on GitHub** instead of uploading builds by hand. _Done:_ Pushing a version tag such as `v1.2.0` runs the normal build workflow and then drafts a release with the apps and a list of changes. Someone still has to publish the draft, so a bad build never goes out by itself. Added a Linux build, and the macOS app now also runs on Intel Macs. Only the job that drafts the release may change the repository.
 - [ ] **Sign the Windows and macOS apps,** so the systems don't warn people who download them. Needs an Apple Developer account, and a certificate or signing service for Windows.
 
+## 11. Character palette
+
+The user should be able to enter characters that their keyboard layout doesn't have. A **character palette** is a grid of special characters in the sidebar panel; clicking one inserts it at the cursor in the USFM editor. The user can edit the collection, and load it from and save it to a file.
+
+**The panel**
+
+- [ ] **Add a "Character palette" button to the activity bar,** just below Search. Clicking it shows the palette in the sidebar panel, the same way the Files and Search buttons work.
+- [ ] **Draw an SVG icon for the button** that looks like foreign characters, for example two letters from different scripts. Draw it as paths in `shell-icons.tsx`, in the same line style as the other icons, so it doesn't depend on installed fonts and works in light and dark colors. Check that it can be recognized at 18px.
+- [ ] **Show the characters in a grid** that scrolls when it doesn't fit. Pointing at a character shows its Unicode code, such as U+02BC, since many look alike. Combining marks need something to sit on, such as a dotted circle, and invisible characters need a label.
+- [ ] **Insert the clicked character at the cursor** of the active file's editor, replacing any selected text. The editor keeps the focus, so the user can go on typing. It must count as a normal edit: one undo removes it, the tab becomes unsaved, and other tabs showing the same file update. Disable the grid when there is no editor to insert into: no file open, the settings page, or only the preview showing.
+
+**The file**
+
+- [ ] **Read and write the file format:** a UTF-8 text file that lists the characters with spaces between them. Line breaks also separate characters, so a file edited by hand can be arranged in readable lines; any amount of whitespace counts as one separator. Saving should keep the line breaks that were in the file. Ignore a byte order mark at the start, and refuse files that aren't UTF-8, with a message.
+- [ ] **Make one button of whatever stands between two separators.** Some letters are made of several Unicode characters, such as a letter with a combining accent, and must stay together. A combining mark listed on its own gets its own button.
+- [ ] **Load a palette from a file and save it,** with "Load", "Save" and "Save as" using the system's file dialogs. Saving without a file yet asks where to put it. Failures show a dialog with the reason, as for USFM files.
+- [ ] **Allow palette files in the backend.** `app/internal/files` only allows USFM files and the session file. Allow `characterpalette.txt` in the current folder and files the user picked in a dialog, not every `.txt` file.
+
+**Editing**
+
+- [ ] **Make the collection editable** in the panel: add characters by typing or pasting them, separated by spaces as in the file, remove them, and change their order. Suggested: an "Edit" button that switches to editing, so a click on the grid never removes a character by accident. Skip characters that are already there.
+- [ ] **Show when the palette has unsaved changes,** and ask before losing them, as for USFM files: when loading another palette, changing folders or closing the app.
+
+**The default palette**
+
+- [ ] **Load `characterpalette.txt` from the open folder,** if there is one, as the default palette. Do this when the app starts and when the folder changes, even if the user had loaded another palette. It must not appear in the file list.
+- [ ] **Show no palette when there is no such file.** There is no built-in set of characters. The panel says that no palette is loaded, and lets the user load one or start a new one. "Save" on a new palette suggests `characterpalette.txt` in the open folder.
+- [ ] **Keep a palette the user loaded** when they change to a folder without a `characterpalette.txt`. A default palette that came from the previous folder does not stay.
+
+**Finishing**
+
+- [ ] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (the app opens and changes only USFM files and its settings) and 2.1 (the sidebar is for finding files), which will no longer be right. Add the palette to the activity bar and sidebar panel entries in `UITerminology.md`.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
