@@ -313,6 +313,83 @@ The user should be able to enter characters that their keyboard layout doesn't h
 
 - [x] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (the app opens and changes only USFM files and its settings) and 2.1 (the sidebar is for finding files), which will no longer be right. Add the palette to the activity bar and sidebar panel entries in `UITerminology.md`. _Done:_ Section 17 of `Requirements.md`.
 
+## 12. Review
+
+The user should be able to review the USFM and work through the feedback. A **review** is a file with zero or more **findings**. A finding says what someone noticed, and where. The review file is put in the same folder as the USFM files and names no paths, so it can be shared by simply dropping it into someone else's copy of the folder.
+
+**The file**
+
+- [ ] **Read and write review files:** JSON, with the extension `.usfmrev`. Include a format version, and refuse files from a newer version with a message rather than lose what the app doesn't understand. Write it indented and in a fixed order, so version control shows small changes. Suggested form:
+
+  ```json
+  {
+    "version": 1,
+    "findings": [
+      {
+        "id": "6f1c2a9e",
+        "book": "GEN",
+        "chapter": "1",
+        "verse": "3",
+        "type": "spelling",
+        "resolved": false,
+        "comments": [
+          { "text": "Should this be capitalized?", "author": "Ruth", "date": "2026-12-31T09:30:00Z" }
+        ],
+        "fix": { "current": "the spirit of God", "proposed": "the Spirit of God" }
+      }
+    ]
+  }
+  ```
+
+- [ ] **Support four levels of findings:** the whole Bible (no book, chapter or verse), a book, a chapter, or a verse. Leaving out a field means it doesn't apply. Refuse impossible combinations, such as a verse without a chapter. Chapters and verses are text, because USFM has verses such as `3a` and `1-2`.
+- [ ] **Allow `.usfmrev` files in the backend,** in `app/internal/files`. They must be UTF-8, like USFM files.
+- [ ] **Load the review of the open folder automatically** if it has exactly one. Do this when the app starts and when the folder changes. With several, load none, and list them in the panel so the user can pick one.
+
+**The review panel**
+
+- [ ] **Add a "Review" button to the activity bar,** below the character palette, with a quote balloon as its icon: a speech balloon with quotation marks in it. Clicking it shows the review panel in the sidebar.
+- [ ] **Add buttons to load and save a review,** and to start a new one. A new review suggests a name in the open folder. Failures show a dialog with the reason.
+- [ ] **Show when the review has unsaved changes,** and ask before losing them: when loading another review, changing folders or closing the app. The character palette already does this, so share the code where that makes it simpler.
+- [ ] **Add and remove findings.** Suggested: a new finding starts at the verse where the cursor is, and any selected text becomes the current excerpt. The user can change the level and the place. Ask before removing a finding that has comments.
+- [ ] **Edit a finding in the sidebar.** Clicking a finding in the bottom panel shows its details in the review panel, since the bottom panel is too low for comments and excerpts.
+
+**The list of findings**
+
+- [ ] **Show the findings in the bottom panel,** with tabs to switch between "Errors" and "Findings". The bottom bar was built for more than one tab. Each finding shows its place, type, whether it is resolved, and the start of its first comment. Sort them by place, in the order of the books, with whole-Bible findings first.
+- [ ] **Mark a finding resolved,** and undo that.
+- [ ] **Filter by resolved:** include or leave out resolved findings.
+- [ ] **Filter by type code.** A type is optional, and the codes are up to the user: there is no fixed list. Offer the codes used in the review, and allow choosing several, as well as findings with no type. Upper and lower case count as the same, so `Spelling` and `spelling` are one choice, but each finding keeps the code as it was written.
+- [ ] **Show how many findings are hidden** by the filters, so a short list isn't mistaken for a finished review.
+
+**Moving to the text**
+
+- [ ] **Clicking a finding goes to its verse,** opening the file if needed. A chapter finding goes to the start of the chapter and a book finding to the start of the file. A whole-Bible finding only shows its details. A verse inside a bridge such as `\v 1-2` goes to the bridge.
+- [ ] **Only go to USFM files in the review's own folder.** Find the file by its `\id` book code, not its name, using the catalog that the file list already builds. If the review was loaded from another folder than the open one, turn this off and say why, with a button to open the review's folder.
+- [ ] **Say so when the place can't be found:** no file has that book, two files have it, or the chapter or verse is missing.
+
+**Comments**
+
+- [ ] **Add, edit and remove comments** on a finding. A finding can have any number of them. It has no separate description: the first comment serves as one.
+- [ ] **Give comments an optional name and date,** since a shared review is hard to follow without them. The name is a setting, empty at first, so the app never puts someone's name in a file without asking.
+
+**Fixes**
+
+A **fix** is a change that a finding proposes. **Apply fix** makes that change in the text, so the user doesn't have to retype it. Use these names in the app, not "find and replace", which would be confused with replacing text in a search. Each spot that needs a fix gets its own verse-level finding, so each one can be discussed and resolved separately.
+
+- [ ] **Let a verse-level finding have a fix:** a current excerpt and a proposed excerpt, shown as a diff with the differing words highlighted. An empty proposed excerpt means removing the text. If a file has a fix on a finding of another level, keep it and show it, but don't offer to apply it.
+- [ ] **Add an "Apply fix" button,** which replaces the current excerpt with the proposed one within the finding's verse. Only verse-level findings have it. If the excerpt occurs more than once in the verse, the user can step through the places and apply the fix to one or all of them. Match the exact text, including case. A verse runs from its `\v` to the next verse or chapter.
+- [ ] **Edit through the editor, never straight on disk,** so an applied fix can be undone and is saved only when the user saves (requirement 1.5). If the file isn't open, open it first.
+- [ ] **Handle an excerpt that isn't there anymore,** because the text was edited after the review. Say that it was not found, and whether the proposed text is already there. Never replace something that only looks similar.
+- [ ] **Offer to mark the finding resolved after applying its fix,** but don't do it by itself.
+
+**Finishing**
+
+- [ ] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (which files the app may change) and 2.1 (what the sidebar and bottom bar are for). Describe the file format where other tools' authors can find it. Add the review panel, the findings panel and the new buttons to `UITerminology.md`.
+
+Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes.
+
+Possible later, not part of this step: findings that cover a range of verses, combining the reviews of several people, and marking findings in the editor's text. Replacing text in a chapter, a book or the whole Bible would belong to the search panel, not to reviews.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
