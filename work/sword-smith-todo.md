@@ -408,10 +408,15 @@ Improve how character palettes (section 11) are named and stored. A palette shou
 - [ ] **Allow whitespace characters in a palette,** such as the no-break space and the thin space, which the text format couldn't hold. Show a short name on their buttons, such as NBSP, as for other invisible characters. The box for adding characters still separates them by spaces, so also accept codes there, such as `U+00A0`.
 - [ ] **Load any palette in the open folder,** when the app starts and when the folder changes, if the folder has exactly one `.charpal` file. With several, load none, and list them in the panel so the user can pick one, as for reviews. Share the code for this with reviews.
 - [ ] **Keep the other rules for changing folders.** A folder without a palette shows none, but a palette that the user loaded or started stays. Decide what happens to that palette when the new folder has several. Suggested: it stays, and the list is still offered.
+- [ ] **Keep loading from and saving to any folder.** "Load" and "Save as" must still work anywhere on the computer, whatever folder is open. Only the automatic loading is limited to the open folder.
 - [ ] **Suggest a name when saving a new palette:** `characters.charpal` in the open folder.
 - [ ] **Simplify the backend.** With its own extension, a palette can be allowed by its name, like USFM files, so the list of allowed paths in `internal/files/palette.go` can go.
 - [ ] **Drop the old format.** No release has included `characterpalette.txt`, so the app doesn't need to read or convert it.
-- [ ] **Update the tests and docs:** 17.7 to 17.10 and the definition of a palette file in `Requirements.md`, and any mention of `characterpalette.txt`.
+- [ ] **Update the tests and docs:** any mention of `characterpalette.txt`, and in `Requirements.md`:
+  - the definition of a palette file, and 17.7 to 17.10
+  - 17.4: also cover spaces, such as the no-break space
+  - 17.6: say that palettes can be loaded from and saved to any folder
+  - 17.12: also cover files with the wrong structure or from a newer version
 
 ## Leave alone
 
