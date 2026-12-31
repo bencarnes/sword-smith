@@ -140,7 +140,7 @@ Keep Vite for bundling. Wails' dev mode and the Tailwind setup already work with
 
 - [x] **An extra error message.** Bun logs a CodeMirror "Calls to EditorView.update are not allowed while an update is in progress" error twice per run, although every test passes. Deno's output does not show it. The trace points to happy-dom's simulated text selection, but the trial also resolved fresh package versions, so find the cause before dismissing it. _Done: harmless, and only in the tests. happy-dom fires `selectionchange` immediately, in the middle of CodeMirror's update; browsers fire it afterwards. It is intermittent: 1 of 4 full runs with the newest package versions, none with the locked ones._
 - [x] **The full app.** `wails build` and `wails dev` have not been tried with Bun. _Done: on Linux, `wails build` produces the binary, and `wails dev` starts the app and serves the frontend. The built app was also run by hand and works fine._
-- [ ] **Other platforms.** The trial ran only on Linux, not Windows or macOS.
+- [x] **Other platforms.** The trial ran only on Linux, not Windows or macOS. _Done: every push to `main` now runs `bun build.ts` and builds the app on Windows, macOS and Linux (`.github/workflows/build.yml`), and all three pass with Bun 1.5.0. This does not start the built apps, and `wails dev` has not been tried on Windows or macOS._
 
 ### Why TypeScript 7
 
