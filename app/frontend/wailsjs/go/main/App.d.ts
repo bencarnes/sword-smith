@@ -5,6 +5,8 @@ import {session} from '../models';
 
 export function AllowQuitAndExit():Promise<void>;
 
+export function ExportReviewSchema(arg1:string):Promise<void>;
+
 export function GetHostInfo():Promise<main.HostInfo>;
 
 export function GetSystemTheme():Promise<string>;

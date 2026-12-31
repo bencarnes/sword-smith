@@ -71,6 +71,7 @@ function makeHost(
     async saveCompanionAs() {
       return null;
     },
+    async exportReviewSchema() {},
     async loadSettings() {
       return store.value;
     },

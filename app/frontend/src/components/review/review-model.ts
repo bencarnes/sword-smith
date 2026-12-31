@@ -1,4 +1,5 @@
 import { getStandardUsfmBookOrderIndex, type UsfmPlace } from "../../model/index.js";
+import reviewSchema from "./usfmrev.schema.json";
 import { isObject, parseVersionedJson, wrongStructure } from "../companion-file/versioned-json.js";
 
 export interface ReviewComment {
@@ -28,6 +29,8 @@ export interface Finding extends UsfmPlace {
 }
 
 export interface Review {
+  /** Where an editor can find the schema of the file, if it says so. */
+  readonly schema?: string;
   readonly findings: readonly Finding[];
 }
 
@@ -107,7 +110,7 @@ function parseFinding(data: unknown, where: string): Finding {
 /** Read the text of a review file. Throws an error with the reason if that is not possible. */
 export function parseReview(content: string): Review {
   const data = parseVersionedJson(content, "a review", FORMAT_VERSION);
-  checkFields(data, ["version", "findings"], "the file");
+  checkFields(data, ["$schema", "version", "findings"], "the file");
   if (!Array.isArray(data.findings)) throw refuse('"findings" must be a list');
   const findings = data.findings.map((f, i) => parseFinding(f, `finding ${i + 1}`));
   const ids = new Set<string>();
@@ -115,7 +118,7 @@ export function parseReview(content: string): Review {
     if (ids.has(id)) throw refuse(`two findings have the id "${id}"`);
     ids.add(id);
   }
-  return { findings };
+  return { schema: optionalText(data, "$schema", "the file"), findings };
 }
 
 /**
@@ -136,8 +139,11 @@ export function serializeReview(review: Review): string {
       .map(({ text, author, date }) => ({ text, author, date })),
     fix: fix && { current: fix.current, proposed: fix.proposed },
   }));
-  return `${JSON.stringify({ version: FORMAT_VERSION, findings }, null, 2)}\n`;
+  return `${JSON.stringify({ $schema: review.schema, version: FORMAT_VERSION, findings }, null, 2)}\n`;
 }
+
+/** The JSON Schema of review files, for people and tools that write them. Keep it in step with the above. */
+export const REVIEW_SCHEMA_TEXT = `${JSON.stringify(reviewSchema, null, 2)}\n`;
 
 // ---- editing ----
 

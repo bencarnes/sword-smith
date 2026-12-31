@@ -31,10 +31,29 @@ A review file is JSON in UTF-8, and its name ends in `.usfmrev`. Put it in the s
 }
 ```
 
+## The schema
+
+[usfmrev.schema.json](app/frontend/src/components/review/usfmrev.schema.json) describes the format as a [JSON Schema](https://json-schema.org), with an explanation of every field. "Export schema" in SwordSmith's review panel saves a copy.
+
+Editors such as VS Code can use it to explain fields, complete them and point out mistakes. Put the schema next to the review file, and start the review file like this:
+
+```json
+{
+  "$schema": "./usfmrev.schema.json",
+  "version": 1,
+  "findings": []
+}
+```
+
+VS Code must also be told that `.usfmrev` files are JSON: click the language name at the bottom right of its window and choose "JSON".
+
+Tools that make review files can check them with any JSON Schema validator. The schema cannot check that all ids are different.
+
 ## The file
 
 | Field | Required | Meaning |
 |-------|----------|---------|
+| `$schema` | no | Where to find the schema of the format, for editors that check the file. SwordSmith keeps it but does not use it. |
 | `version` | yes | Version of the format, now `1`. SwordSmith refuses files with a higher version than it knows. |
 | `findings` | yes | List of findings, in any order. |
 

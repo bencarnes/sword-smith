@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "./testing-react
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
 import type { CompanionFileKind, UsfmShellHost } from "../src/components/usfm-shell/host.js";
 import { serializePalette } from "../src/components/character-palette/palette-model.js";
-import { parseReview, serializeReview, type Finding } from "../src/components/review/review-model.js";
+import { parseReview, REVIEW_SCHEMA_TEXT, serializeReview, type Finding } from "../src/components/review/review-model.js";
 import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 
 const GEN = "\\id GEN\n\\c 1\n\\p\n\\v 1 hi\n\\v 2 there";
@@ -315,5 +315,19 @@ describe("review", () => {
       { text: "Without a name", author: undefined, date: expect.any(String) },
       { text: "With a name", author: "Ruth", date: expect.any(String) },
     ]);
+  });
+
+  it("exports the schema, also without a review, and says when that fails", async () => {
+    const { host } = makeHost();
+    const exported: string[] = [];
+    host.exportReviewSchema = async (content) => void exported.push(content);
+    render(<UsfmShell host={host} />);
+    openPanels();
+    await act(async () => click("review-export-schema"));
+    expect(exported).toEqual([REVIEW_SCHEMA_TEXT]);
+    host.exportReviewSchema = () => Promise.reject("disk full");
+    click("review-new");
+    await act(async () => click("review-export-schema"));
+    expect(screen.getByTestId("file-error-dialog").textContent).toContain("disk full");
   });
 });

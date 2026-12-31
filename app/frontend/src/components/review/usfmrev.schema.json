@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SwordSmith review file",
+  "description": "The findings of someone who reviewed a Bible in USFM. A review file is JSON in UTF-8, and its name ends in .usfmrev. Put it in the same folder as the USFM files. It names no files or folders, so it can be shared by copying it into someone else's copy of the folder.",
+  "$comment": "To check a review file in an editor such as VS Code, put this schema next to it and start the file with \"$schema\": \"./usfmrev.schema.json\". One rule cannot be expressed here: no two findings may have the same id.",
+  "type": "object",
+  "required": ["version", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Optional. Where to find this schema, for editors that check the file. SwordSmith keeps it but does not use it.",
+      "type": "string",
+      "pattern": "\\S",
+      "examples": ["./usfmrev.schema.json"]
+    },
+    "version": {
+      "description": "Version of the file format. SwordSmith refuses files with a higher version than it knows.",
+      "const": 1
+    },
+    "findings": {
+      "description": "The findings, in any order. SwordSmith lists them by their place in the Bible.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/finding" }
+    }
+  },
+  "definitions": {
+    "finding": {
+      "title": "Finding",
+      "description": "What someone noticed, and where. With a verse it is about that verse, with only a book and chapter about the chapter, with only a book about the book, and without a book about the whole Bible.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "dependencies": {
+        "chapter": ["book"],
+        "verse": ["chapter"]
+      },
+      "properties": {
+        "id": {
+          "description": "Any text that no other finding in the file has. SwordSmith uses 8 random hexadecimal digits.",
+          "type": "string",
+          "pattern": "\\S",
+          "examples": ["6f1c2a9e"]
+        },
+        "book": {
+          "description": "Book code, as after \\id in the USFM file. Leave it out for a finding about the whole Bible.",
+          "type": "string",
+          "pattern": "^\\S+$",
+          "examples": ["GEN", "1CO"]
+        },
+        "chapter": {
+          "description": "Chapter, as after \\c. This is text, not a number. Needs a book.",
+          "type": "string",
+          "pattern": "^\\S+$",
+          "examples": ["1"]
+        },
+        "verse": {
+          "description": "Verse, as after \\v. This is text, not a number, because USFM has verses such as 3a and 1-2. Needs a chapter.",
+          "type": "string",
+          "pattern": "^\\S+$",
+          "examples": ["3", "3a", "1-2"]
+        },
+        "type": {
+          "description": "A code for the kind of finding, to filter by. There is no fixed list. Upper and lower case count as the same. Leave it out for no type.",
+          "type": "string",
+          "pattern": "\\S",
+          "examples": ["spelling", "accuracy", "style"]
+        },
+        "resolved": {
+          "description": "Whether the finding has been dealt with.",
+          "type": "boolean",
+          "default": false
+        },
+        "comments": {
+          "description": "The discussion of the finding. The first comment describes what was noticed, and is shown in the list of findings.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/comment" },
+          "default": []
+        },
+        "fix": { "$ref": "#/definitions/fix" }
+      }
+    },
+    "comment": {
+      "title": "Comment",
+      "description": "Something that someone said about the finding.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "The comment itself. SwordSmith leaves out comments without text when it saves.",
+          "type": "string",
+          "examples": ["Should this be capitalized?"]
+        },
+        "author": {
+          "description": "Who wrote it. Leave it out if that is not known.",
+          "type": "string",
+          "pattern": "\\S",
+          "examples": ["Ruth"]
+        },
+        "date": {
+          "description": "When it was written, as an ISO 8601 date with or without a time. Leave it out if that is not known.",
+          "type": "string",
+          "pattern": "\\S",
+          "examples": ["2026-12-31T09:30:00Z", "2026-12-31"]
+        }
+      }
+    },
+    "fix": {
+      "title": "Fix",
+      "description": "A change that the finding proposes to the USFM text. It belongs on a finding about a verse. Make one finding for each place that needs a fix.",
+      "type": "object",
+      "required": ["current", "proposed"],
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "description": "The text as it is now in the USFM file, exactly, including upper and lower case and any markers.",
+          "type": "string",
+          "minLength": 1,
+          "examples": ["the spirit of God"]
+        },
+        "proposed": {
+          "description": "The text to put in its place. Empty to remove the current text.",
+          "type": "string",
+          "examples": ["the Spirit of God"]
+        }
+      }
+    }
+  }
+}

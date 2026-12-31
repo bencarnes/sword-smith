@@ -15,7 +15,7 @@ This repository ("sword-smith") contains tools for processing USFM (Unified Stan
   - `tests/` — all the UI tests
   - `wailsjs/` — generated Wails bindings (do not edit by hand)
 - `Requirements.md` — numbered, high-level requirements for the app, in plain language
-- `ReviewFileFormat.md` — the format of review files (`.usfmrev`), for authors of other tools
+- `ReviewFileFormat.md` — the format of review files (`.usfmrev`), for authors of other tools. Keep it, `review-model.ts` and `usfmrev.schema.json` (both in `components/review/`) in step
 - `UITerminology.md` — names for the parts of the UI, and where each lives in the code
 - `bibles/bsb/usfm/` — Berean Standard Bible corpus (66 books) used by tests
 - `work/` — backlog of work and history of changes, with more detail than the commit messages: `sword-smith-todo.md` is the current plan, `pre-swordsmith-todos.md` holds the entries from before the move to this repo. When you finish an item, tick it off and add a short _Done_ note on what was done and why; keep finished entries

@@ -40,6 +40,26 @@ func pickSavePath(
 	}
 }
 
+// askSavePath asks for a path with the system's dialog, as pickSavePath does.
+func (a *App) askSavePath(title, suggested, ext string, filters []runtime.FileFilter) (string, error) {
+	return pickSavePath(suggested, ext,
+		func(suggested string) (string, error) {
+			dir := filepath.Dir(suggested)
+			// The dialog fails on some systems when it is told to start in a missing folder.
+			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+				dir = ""
+			}
+			return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+				Title:            title,
+				DefaultDirectory: dir,
+				DefaultFilename:  filepath.Base(suggested),
+				Filters:          filters,
+			})
+		},
+		a.confirmOverwrite,
+	)
+}
+
 // confirmOverwrite asks whether to replace an existing file.
 func (a *App) confirmOverwrite(path string) (bool, error) {
 	// Linux and Windows always label the buttons of a question "Yes" and "No".

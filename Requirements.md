@@ -34,7 +34,7 @@ A **USFM file** is a file whose name ends in `.usfm` or `.sfm`.
 
 **1.9** The app must stay quick to type in, even with the longest books of the Bible.
 
-**1.10** The app must open and change only USFM files, [character palettes](#17-the-character-palette), [reviews](#18-reviews) and the file that holds its own settings.
+**1.10** The app must open and change only USFM files, [character palettes](#17-the-character-palette), [reviews](#18-reviews) and the file that holds its own settings. It must also be able to save the schema in 18.14.
 
 ## 2. The window
 
@@ -312,3 +312,5 @@ A **review file** holds a review. Its name ends in `.usfmrev`, and [ReviewFileFo
 **18.12** The app must find the file by the book code in it, not by its name, and only in the folder that the review file is in. If another folder is open, the app must say so and offer to open the right one.
 
 **18.13** If the place of a finding cannot be found, the app must say why.
+
+**18.14** The user must be able to save a schema of the review file format, which explains every field, for people who write review files by hand or make tools for them.

@@ -164,6 +164,7 @@ export function createFixtureUsfmShellHost(options: FixtureUsfmShellHostOptions 
     async saveCompanionAs() {
       return null;
     },
+    async exportReviewSchema() {},
     async loadSettings() {
       return settings;
     },

@@ -78,7 +78,7 @@ import { FindingsPanel } from "../review/FindingsPanel.js";
 import { ReviewPanel } from "../review/ReviewPanel.js";
 import { useCompanionFile, type CompanionFormat } from "./use-companion-file.js";
 import { folderOf, locatePlace } from "./locate-finding.js";
-import { placeLabel } from "../review/review-model.js";
+import { placeLabel, REVIEW_SCHEMA_TEXT } from "../review/review-model.js";
 import { useReview } from "./use-review.js";
 import type { UsfmPaneEditorCursor } from "../usfm-pane/UsfmPane.js";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "./file-catalog.js";
@@ -338,6 +338,23 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
         reason: errorText(error),
       }),
     );
+  };
+
+  const exportingSchemaRef = useRef(false);
+  const handleExportSchema = async () => {
+    if (exportingSchemaRef.current) return;
+    exportingSchemaRef.current = true;
+    try {
+      await host.exportReviewSchema(REVIEW_SCHEMA_TEXT);
+    } catch (error) {
+      showFileError({
+        title: "Schema not exported",
+        message: "The schema of review files could not be saved.",
+        reason: errorText(error),
+      });
+    } finally {
+      exportingSchemaRef.current = false;
+    }
   };
 
   /** Where the cursor is in the active editor. Without an editor, the book of the active file. */
@@ -1034,6 +1051,7 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                 onAddFinding={(comment) => review.addFinding(currentPlace(), comment)}
                 onChangeFinding={review.changeFinding}
                 onRemoveFinding={review.removeFinding}
+                onExportSchema={() => void handleExportSchema()}
               />
             ) : (
               <FileSearch

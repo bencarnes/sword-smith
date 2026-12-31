@@ -141,3 +141,17 @@ func TestPickSavePath(t *testing.T) {
 		})
 	}
 }
+
+func TestWriteReviewSchema(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "usfmrev.schema.json")
+	if err := writeReviewSchema(path, "{}"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "{}" {
+		t.Errorf("file holds %q", got)
+	}
+	if err := writeReviewSchema(filepath.Join(folder, files.SessionFileName), "{}"); err == nil {
+		t.Error("overwrote the settings")
+	}
+}

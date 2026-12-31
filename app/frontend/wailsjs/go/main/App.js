@@ -6,6 +6,10 @@ export function AllowQuitAndExit() {
   return window['go']['main']['App']['AllowQuitAndExit']();
 }
 
+export function ExportReviewSchema(arg1) {
+  return window['go']['main']['App']['ExportReviewSchema'](arg1);
+}
+
 export function GetHostInfo() {
   return window['go']['main']['App']['GetHostInfo']();
 }

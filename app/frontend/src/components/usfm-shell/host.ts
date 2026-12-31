@@ -83,6 +83,8 @@ export interface UsfmShellHost extends SettingsHost {
     readonly folderPath: string;
     readonly content: string;
   }): Promise<UsfmShellCompanionFile | null>;
+  /** Prompt the user for a file and write the JSON Schema of review files to it, unless they cancel. */
+  exportReviewSchema(content: string): Promise<void>;
 }
 
 /**

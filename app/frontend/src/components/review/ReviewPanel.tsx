@@ -34,6 +34,7 @@ export interface ReviewPanelProps extends CompanionFileActions {
   readonly onAddFinding: (comment: ReviewComment) => void;
   readonly onChangeFinding: (id: string, change: (finding: Finding) => Finding) => void;
   readonly onRemoveFinding: (id: string) => void;
+  readonly onExportSchema: () => void;
 }
 
 const LEVELS: readonly { readonly level: FindingLevel; readonly label: string }[] = [
@@ -55,6 +56,7 @@ export function ReviewPanel({
   onAddFinding,
   onChangeFinding,
   onRemoveFinding,
+  onExportSchema,
   ...fileProps
 }: ReviewPanelProps) {
   const { reviewerName } = useSettings().settings;
@@ -73,6 +75,17 @@ export function ReviewPanel({
           data-testid="review-add-finding"
         >
           Add finding
+        </button>
+      }
+      extraAction={
+        <button
+          type="button"
+          className={panelButtonClass}
+          title="Save a JSON Schema that explains the format of review files, for writing them by hand or with other tools"
+          onClick={onExportSchema}
+          data-testid="review-export-schema"
+        >
+          Export schema…
         </button>
       }
     >

@@ -122,22 +122,7 @@ func (a *App) SaveCompanionAs(kindName, currentPath, folderPath, content string)
 	if currentPath != "" {
 		suggested = currentPath
 	}
-	path, err := pickSavePath(suggested, kind.ext,
-		func(suggested string) (string, error) {
-			dir := filepath.Dir(suggested)
-			// The dialog fails on some systems when it is told to start in a missing folder.
-			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-				dir = ""
-			}
-			return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-				Title:            "Save " + kind.label,
-				DefaultDirectory: dir,
-				DefaultFilename:  filepath.Base(suggested),
-				Filters:          kind.filters(),
-			})
-		},
-		a.confirmOverwrite,
-	)
+	path, err := a.askSavePath("Save "+kind.label, suggested, kind.ext, kind.filters())
 	if err != nil || path == "" {
 		return nil, err
 	}
@@ -145,4 +130,31 @@ func (a *App) SaveCompanionAs(kindName, currentPath, folderPath, content string)
 		return nil, err
 	}
 	return &CompanionFile{Path: path, Name: filepath.Base(path), Content: content}, nil
+}
+
+// reviewSchemaName is the name suggested for the schema of review files.
+const reviewSchemaName = "usfmrev.schema.json"
+
+// ExportReviewSchema prompts the user for a .json file and writes the JSON Schema of
+// review files to it. It does nothing if the user cancels.
+func (a *App) ExportReviewSchema(content string) error {
+	path, err := a.askSavePath(
+		"Export the schema of review files",
+		filepath.Join(a.data.CurrentFolder, reviewSchemaName),
+		".json",
+		[]runtime.FileFilter{{DisplayName: "JSON files (*.json)", Pattern: "*.json;*.JSON"}},
+	)
+	if err != nil || path == "" {
+		return err
+	}
+	return writeReviewSchema(path, content)
+}
+
+// writeReviewSchema writes to a path that the user chose. The file service does not allow
+// it, because the app may not write JSON files in general.
+func writeReviewSchema(path, content string) error {
+	if files.IsSessionPath(path) {
+		return fmt.Errorf("%s holds the settings of the app; choose another name", filepath.Base(path))
+	}
+	return os.WriteFile(path, []byte(content), 0o644)
 }

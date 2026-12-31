@@ -35,6 +35,8 @@ export interface CompanionFilePanelProps extends CompanionFileActions {
   readonly folderFiles: readonly { readonly id: string; readonly name: string }[];
   /** Shown to the right of the name. */
   readonly headerAction?: ReactNode;
+  /** Shown after the file buttons. */
+  readonly extraAction?: ReactNode;
   readonly children?: ReactNode;
 }
 
@@ -47,6 +49,7 @@ export function CompanionFilePanel({
   dirty,
   folderFiles,
   headerAction,
+  extraAction,
   children,
   onNew,
   onLoad,
@@ -97,6 +100,7 @@ export function CompanionFilePanel({
           <button type="button" className={panelButtonClass} onClick={onNew} data-testid={`${testId}-new`}>
             New
           </button>
+          {extraAction}
         </div>
       </div>
     );
@@ -136,6 +140,7 @@ export function CompanionFilePanel({
         <button type="button" className={panelButtonClass} onClick={onSaveAs} data-testid={`${testId}-save-as`}>
           Save as…
         </button>
+        {extraAction}
       </div>
     </div>
   );

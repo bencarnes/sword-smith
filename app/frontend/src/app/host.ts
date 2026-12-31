@@ -1,6 +1,7 @@
 import type { ApplicationSettings } from "../components/settings-pane/index.js";
 import type { UsfmShellHost } from "../components/usfm-shell/index.js";
 import {
+  ExportReviewSchema,
   GetHostInfo,
   ListFolderCompanions,
   ListRecentFolders,
@@ -89,6 +90,9 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
     },
     async saveCompanionAs({ kind, currentPath, folderPath, content }) {
       return SaveCompanionAs(kind, currentPath, folderPath, content);
+    },
+    async exportReviewSchema(content) {
+      await ExportReviewSchema(content);
     },
     async loadSettings() {
       const settings = await LoadSettings();

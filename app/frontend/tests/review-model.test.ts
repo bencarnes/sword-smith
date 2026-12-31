@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { Ajv } from "ajv";
 import {
   commentDateLabel,
   EMPTY_REVIEW,
@@ -9,6 +10,7 @@ import {
   parseReview,
   placeLabel,
   removeFinding,
+  REVIEW_SCHEMA_TEXT,
   serializeReview,
   updateFinding,
   usedTypes,
@@ -57,6 +59,40 @@ const EXAMPLE = `{
 }
 `;
 
+/** Files that are refused, with part of the reason. */
+const REFUSED: [string, string][] = [
+  ["{", "not valid JSON"],
+  ['{"version": 2, "findings": 1}', "newer version"],
+  ["[]", "a JSON object"],
+  ['{"version": 0, "findings": []}', '"version"'],
+  ['{"$schema": 1, "version": 1, "findings": []}', '"$schema"'],
+  ['{"version": 1}', '"findings" must be a list'],
+  ['{"version": 1, "findings": [], "title": ""}', 'unknown field "title"'],
+  [file({ book: "GEN" }), 'finding 1 has no "id"'],
+  [file({ id: "a" }, { id: "a" }), 'two findings have the id "a"'],
+  [file({ id: "a", chapter: "1" }), "a chapter but no book"],
+  [file({ id: "a", book: "GEN", verse: "1" }), "a verse but no chapter"],
+  [file({ id: "a", book: "GEN", chapter: 1 }), '"chapter" of finding 1 must be text'],
+  [file({ id: " " }), '"id"'],
+  [file({ id: "a", book: "GEN 1" }), "spaces"],
+  [file({ id: "a", type: "" }), '"type"'],
+  [file({ id: "a", comments: [{ text: "x", author: "" }] }), '"author"'],
+  [file({ id: "a", comments: [{ text: "x", mood: "" }] }), 'unknown field "mood"'],
+  [file({ id: "a", fix: { current: "", proposed: "" } }), "must not be empty"],
+  [file({ id: "a", severity: 1 }), 'unknown field "severity"'],
+  [file({ id: "a", resolved: "no" }), "true or false"],
+  [file({ id: "a", comments: [{}] }), 'comment 1 of finding 1 must have a "text"'],
+  [file({ id: "a", fix: { current: "a" } }), "proposed"],
+];
+
+/** Files that are accepted. */
+const ACCEPTED = [
+  file(),
+  file({ id: "a" }, { id: "b", book: "gen", resolved: true, comments: [{ text: "" }] }),
+  file({ id: "a", book: "GEN", chapter: "1", fix: { current: " ", proposed: "" } }),
+  file({ id: "a", comments: [{ text: "x", author: "Ruth", date: "last week" }] }),
+];
+
 describe("review file format", () => {
   it("writes back exactly what it read", () => {
     expect(serializeReview(parseReview(EXAMPLE))).toBe(EXAMPLE);
@@ -85,22 +121,7 @@ describe("review file format", () => {
   });
 
   it("refuses files with a reason", () => {
-    const cases: [string, string][] = [
-      ["{", "not valid JSON"],
-      ['{"version": 2, "findings": 1}', "newer version"],
-      ['{"version": 1}', '"findings" must be a list'],
-      ['{"version": 1, "findings": [], "title": ""}', 'unknown field "title"'],
-      [file({ book: "GEN" }), 'finding 1 has no "id"'],
-      [file({ id: "a" }, { id: "a" }), 'two findings have the id "a"'],
-      [file({ id: "a", chapter: "1" }), "a chapter but no book"],
-      [file({ id: "a", book: "GEN", verse: "1" }), "a verse but no chapter"],
-      [file({ id: "a", book: "GEN", chapter: 1 }), '"chapter" of finding 1 must be text'],
-      [file({ id: "a", severity: 1 }), 'unknown field "severity"'],
-      [file({ id: "a", resolved: "no" }), "true or false"],
-      [file({ id: "a", comments: [{}] }), 'comment 1 of finding 1 must have a "text"'],
-      [file({ id: "a", fix: { current: "a" } }), "proposed"],
-    ];
-    for (const [text, reason] of cases) expect(() => parseReview(text)).toThrow(reason);
+    for (const [text, reason] of REFUSED) expect(() => parseReview(text)).toThrow(reason);
   });
 
   it("leaves out comments without text", () => {
@@ -108,6 +129,44 @@ describe("review file format", () => {
     expect(parseReview(serializeReview(review)).findings[0]!.comments).toEqual([
       { text: "x", author: undefined, date: undefined },
     ]);
+  });
+});
+
+describe("schema of review files", () => {
+  // Strict: also fails on mistakes in the schema itself.
+  const validate = new Ajv({ strict: true, allowUnionTypes: false }).compile(JSON.parse(REVIEW_SCHEMA_TEXT));
+
+  it("accepts the files that the app accepts", () => {
+    for (const text of [EXAMPLE, ...ACCEPTED]) {
+      expect(() => parseReview(text)).not.toThrow();
+      expect([text, validate(JSON.parse(text)), validate.errors]).toEqual([text, true, null]);
+      // What the app writes is valid too.
+      expect(validate(JSON.parse(serializeReview(parseReview(text))))).toBe(true);
+    }
+  });
+
+  it("refuses the files that the app refuses", () => {
+    for (const [text, reason] of REFUSED) {
+      // A schema can't check JSON syntax or that ids are unique.
+      if (reason === "not valid JSON" || reason.startsWith("two findings")) continue;
+      expect([text, validate(JSON.parse(text))]).toEqual([text, false]);
+    }
+  });
+
+  it("describes every field", () => {
+    const { properties, definitions } = JSON.parse(REVIEW_SCHEMA_TEXT);
+    const fields = [properties, ...Object.values<any>(definitions).map((d) => d.properties)].flatMap(Object.entries);
+    expect(fields).toHaveLength(16);
+    for (const [name, field] of fields) {
+      const described = field.$ref ? definitions[field.$ref.split("/").pop()] : field;
+      expect([name, typeof described.description]).toEqual([name, "string"]);
+    }
+  });
+
+  it("can be named in a review file, which keeps it", () => {
+    const text = EXAMPLE.replace("{\n", '{\n  "$schema": "./usfmrev.schema.json",\n');
+    expect(serializeReview(parseReview(text))).toBe(text);
+    expect(validate(JSON.parse(text))).toBe(true);
   });
 });
 
