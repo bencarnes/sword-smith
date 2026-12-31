@@ -262,7 +262,10 @@ describe("character palette", () => {
     await switchFolder();
     await act(async () => click("unsaved-changes-cancel"));
     expect(cellTexts()).toEqual(["é", "ø"]);
-    await switchFolder(); // back to /a
+    await switchFolder(); // back to /a, where it came from, so nothing is lost
+    expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
+    expect(cellTexts()).toEqual(["é", "ø"]);
+    await switchFolder();
     await act(async () => click("unsaved-changes-save"));
     expect(saved).toEqual([{ path: "/a/x.charpal", content: json("é ø") }]);
     expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();

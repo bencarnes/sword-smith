@@ -96,7 +96,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | Term | Description | Code |
 |------|-------------|------|
 | **Errors panel** | Lists diagnostics for the active file ("Errors — GEN.usfm" header with count). Clicking an error moves the editor cursor to it. | `usfm-shell/errors-panel.tsx` |
-| **Findings panel** | Lists the findings of the review by place, each with a checkbox for resolved. **Filters** at the top leave out resolved findings or show only certain types. Clicking a finding shows it in the review panel. | `review/FindingsPanel.tsx` |
+| **Findings panel** | Lists the findings of the review by place, each with a checkbox for resolved. **Filters** at the top leave out resolved findings or show only certain types. **Clear filters** shows all again. Clicking a finding shows it in the review panel and goes to its place in the text. | `review/FindingsPanel.tsx` |
 
 ## Settings
 

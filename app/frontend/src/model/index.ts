@@ -22,6 +22,6 @@ export {
   chapterNumberAtOrBeforeSourceOffset,
   listChapterMarkersInUsfm,
 } from "./list-chapter-markers-in-usfm.js";
-export { usfmPlaceAtOffset } from "./usfm-place.js";
+export { findUsfmPlace, usfmPlaceAtOffset } from "./usfm-place.js";
 export type { UsfmPlace } from "./usfm-place.js";
 export type { ChapterMarkerInBook } from "./list-chapter-markers-in-usfm.js";

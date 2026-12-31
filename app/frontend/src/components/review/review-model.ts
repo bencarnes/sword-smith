@@ -228,6 +228,12 @@ export interface FindingFilter {
 
 export const NO_FILTER: FindingFilter = { showResolved: true, types: [] };
 
+/** Whether the filter can hide anything in this review. */
+export function isFiltering(review: Review, { showResolved, types }: FindingFilter): boolean {
+  const used = usedTypes(review);
+  return !showResolved || types.some((key) => used.has(key));
+}
+
 /** The findings that pass the filter, in the order of their places. */
 export function listFindings(review: Review, filter: FindingFilter): readonly Finding[] {
   const used = usedTypes(review);

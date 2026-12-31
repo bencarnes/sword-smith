@@ -77,6 +77,8 @@ import {
 import { FindingsPanel } from "../review/FindingsPanel.js";
 import { ReviewPanel } from "../review/ReviewPanel.js";
 import { useCompanionFile, type CompanionFormat } from "./use-companion-file.js";
+import { folderOf, locatePlace } from "./locate-finding.js";
+import { placeLabel } from "../review/review-model.js";
 import { useReview } from "./use-review.js";
 import type { UsfmPaneEditorCursor } from "../usfm-pane/UsfmPane.js";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "./file-catalog.js";
@@ -832,6 +834,48 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     [fileEntries, openFile],
   );
 
+  // ---- findings ----
+
+  const reviewPath = review.file.current?.file?.path;
+  // A review without a file yet goes with whatever folder is open.
+  const reviewFolder = reviewPath == null ? null : folderOf(reviewPath);
+  const reviewIsElsewhere = reviewFolder != null && reviewFolder !== folderOf(`${folderPath.replace(/[\\/]+$/, "")}/x`);
+
+  /** Why a finding's place was not found, and for which one, since its place can be edited. */
+  const [findingProblem, setFindingProblem] = useState<{ readonly key: string; readonly text: string } | null>(null);
+  const selectedFinding = review.selected;
+  const findingKey = (finding: { readonly id: string } & UsfmPlace) =>
+    [folderPath, finding.id, placeLabel(finding)].join("\n");
+  const lastFindingClickRef = useRef(0);
+
+  const handleSelectFinding = async (id: string) => {
+    review.selectFinding(id);
+    setSidebarExpanded(true);
+    setSidebarTab("review");
+    setFindingProblem(null);
+    const click = ++lastFindingClickRef.current;
+    const finding = review.file.value.findings.find((f) => f.id === id);
+    if (finding?.book == null || reviewIsElsewhere) return;
+    const showProblem = (text: string) => setFindingProblem({ key: findingKey(finding), text });
+    if (filesLoading) {
+      showProblem("The files in the folder are still being read. Try again in a moment.");
+      return;
+    }
+    try {
+      const located = await locatePlace(finding, fileCatalog, readFileForSearch);
+      if (click !== lastFindingClickRef.current) return; // another finding was clicked since
+      if ("problem" in located) {
+        showProblem(located.problem);
+        return;
+      }
+      const entry = fileEntries.find((f) => f.id === located.fileId);
+      if (!entry) return;
+      await openFileRef.current(entry, { selection: { from: located.offset, to: located.offset } });
+    } catch (error) {
+      if (click === lastFindingClickRef.current) showProblem(`The file could not be read: ${errorText(error)}`);
+    }
+  };
+
   // ---- errors ----
 
   const onSelectDiagnostic = useCallback(
@@ -1105,11 +1149,13 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                   filter={review.filter}
                   onFilterChange={review.setFilter}
                   selectedId={review.selected?.id ?? null}
-                  onSelect={(id) => {
-                    review.selectFinding(id);
-                    setSidebarExpanded(true);
-                    setSidebarTab("review");
-                  }}
+                  onSelect={(id) => void handleSelectFinding(id)}
+                  problem={
+                    selectedFinding && findingProblem?.key === findingKey(selectedFinding) ? findingProblem.text : null
+                  }
+                  onOpenReviewFolder={
+                    reviewIsElsewhere && reviewFolder != null ? () => handleOpenFolder(reviewFolder) : null
+                  }
                   onResolvedChange={(id, resolved) => review.changeFinding(id, (f) => ({ ...f, resolved }))}
                 />
               )}

@@ -361,13 +361,13 @@ The user should be able to review the USFM and work through the feedback. A **re
 - [x] **Filter by resolved:** include or leave out resolved findings. _Done:_ Resolved findings are shown at first.
 - [x] **Filter by type code.** A type is optional, and the codes are up to the user: there is no fixed list. Offer the codes used in the review, and allow choosing several, as well as findings with no type. Upper and lower case count as the same, so `Spelling` and `spelling` are one choice, but each finding keeps the code as it was written. _Done:_ With no type chosen, all are shown.
 - [x] **Show how many findings are hidden** by the filters, so a short list isn't mistaken for a finished review. _Done:_ Done as described.
-- [ ] **Add a way to clear the filters** in one click, so that all findings show again. Suggested: a "Clear filters" button next to the number of hidden findings, shown only when a filter is on.
+- [x] **Add a way to clear the filters** in one click, so that all findings show again. Suggested: a "Clear filters" button next to the number of hidden findings, shown only when a filter is on. _Done:_ As suggested.
 
 **Moving to the text**
 
-- [ ] **Clicking a finding goes to its verse,** opening the file if needed. A chapter finding goes to the start of the chapter and a book finding to the start of the file. A whole-Bible finding only shows its details. A verse inside a bridge such as `\v 1-2` goes to the bridge.
-- [ ] **Only go to USFM files in the review's own folder.** Find the file by its `\id` book code, not its name, using the catalog that the file list already builds. If the review was loaded from another folder than the open one, turn this off and say why, with a button to open the review's folder.
-- [ ] **Say so when the place can't be found:** no file has that book, two files have it, or the chapter or verse is missing.
+- [x] **Clicking a finding goes to its verse,** opening the file if needed. A chapter finding goes to the start of the chapter and a book finding to the start of the file. A whole-Bible finding only shows its details. A verse inside a bridge such as `\v 1-2` goes to the bridge. _Done:_ A verse is also found as a part, such as `3a` for 3.
+- [x] **Only go to USFM files in the review's own folder.** Find the file by its `\id` book code, not its name, using the catalog that the file list already builds. If the review was loaded from another folder than the open one, turn this off and say why, with a button to open the review's folder. _Done:_ Opening the review's folder keeps the review as it is, with any unsaved changes; palettes do the same now. A review that has no file yet goes with the open folder.
+- [x] **Say so when the place can't be found:** no file has that book, two files have it, or the chapter or verse is missing. _Done:_ In a line above the list rather than a dialog, so it doesn't get in the way of going through a list.
 
 **Comments**
 

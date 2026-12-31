@@ -27,3 +27,49 @@ export function usfmPlaceAtOffset(usfm: string, offset: number): UsfmPlace {
   const firstBook = scanUsfmBookCode(usfm);
   return firstBook ? { book: firstBook.toUpperCase() } : {};
 }
+
+/** The first and last verse of `3`, `3a` or `1-2` as numbers, where 3 includes 3a. */
+function verseRange(verse: string): readonly [number, number] | null {
+  // Bridges in right-to-left text can have direction marks around the hyphen.
+  const match = /^(\d+)([a-z]?)(?:[-\u2010-\u2013](\d+)([a-z]?))?$/i.exec(verse.replace(/[\u200E\u200F]/g, ""));
+  if (!match) return null;
+  const [, first, firstPart, last = first, lastPart = firstPart] = match as unknown as string[];
+  const part = (letter: string) => letter.toLowerCase().charCodeAt(0) - 96;
+  return [
+    Number(first) * 100 + (firstPart ? part(firstPart) : 0),
+    Number(last) * 100 + (lastPart ? part(lastPart) : 99),
+  ];
+}
+
+/**
+ * Find where a place starts in the text of its book. A verse is also found inside a bridge such
+ * as `\v 1-2`, or as a part such as `\v 3a`. Otherwise tells what is missing.
+ */
+export function findUsfmPlace(
+  usfm: string,
+  { chapter, verse }: UsfmPlace,
+): { readonly offset: number } | { readonly missing: "chapter" | "verse" } {
+  if (chapter == null) return { offset: 0 };
+  const wanted = verse == null ? null : verseRange(verse);
+  let books = 0;
+  let inChapter = false;
+  let foundChapter = false;
+  let overlapping: number | null = null;
+  for (const match of usfm.matchAll(/\\(id|c|v)[ \t]+([^\s\\]+)/g)) {
+    const [, marker, value] = match as unknown as [string, string, string];
+    if (marker === "id") {
+      if (++books > 1) break; // only the first book of a file counts
+    } else if (marker === "c") {
+      inChapter = value === chapter;
+      if (!inChapter) continue;
+      if (verse == null) return { offset: match.index };
+      foundChapter = true;
+    } else if (inChapter) {
+      if (value === verse) return { offset: match.index };
+      const range = wanted && overlapping == null ? verseRange(value) : null;
+      if (wanted && range && range[0] <= wanted[1] && wanted[0] <= range[1]) overlapping = match.index;
+    }
+  }
+  if (overlapping != null) return { offset: overlapping };
+  return { missing: foundChapter ? "verse" : "chapter" };
+}

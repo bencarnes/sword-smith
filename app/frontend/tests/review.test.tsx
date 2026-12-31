@@ -89,6 +89,9 @@ describe("review", () => {
     expect(screen.getByTestId("findings-hidden").textContent).toBe("2 of 3 hidden by the filters");
     fireEvent.click(screen.getByRole("button", { name: "style" }));
     expect(rows()).toHaveLength(2);
+    click("findings-clear-filters");
+    expect(rows()).toHaveLength(3);
+    expect(screen.queryByTestId("findings-clear-filters")).toBeNull();
   });
 
   it("marks a finding resolved in the list and saves it", async () => {
@@ -191,5 +194,93 @@ describe("review", () => {
       expect.stringContaining("The review could not be loaded"),
     ]);
     expect(screen.queryByTestId("file-error-dialog")).toBeNull();
+  });
+
+  const clickRow = (place: string) =>
+    act(async () => fireEvent.click(rows().find((r) => r.textContent!.startsWith(place))!.querySelector("button")!));
+  /** The rest of the line that the cursor is on, in the only open editor. */
+  const atCursor = async () => {
+    const editor = await waitFor(() => {
+      const found = document.querySelectorAll<HTMLElement>(".cm-editor");
+      expect(found).toHaveLength(1);
+      return EditorView.findFromDOM(found[0]!)!;
+    });
+    return editor.state.sliceDoc(editor.state.selection.main.from).split("\n")[0];
+  };
+  const places = (...list: string[]) =>
+    serializeReview({
+      findings: list.map((place) => {
+        const [book, chapter, verse] = place.split(/[ :]/);
+        return finding(place || "bible", { book: book || undefined, chapter, verse });
+      }),
+    });
+
+  it("goes to the place of a finding, opening the file", async () => {
+    const { host } = makeHost({ "/a/x.usfmrev": places("", "GEN", "GEN 1", "GEN 1:2") });
+    const readFile = host.readFile.bind(host);
+    // Offsets must be those of the editor, which has one character per line break.
+    host.readFile = async (id) => (await readFile(id))?.replaceAll("\n", "\r\n") ?? null;
+    render(<UsfmShell host={host} />);
+    openPanels();
+    await screen.findByTestId("findings-list");
+    await waitFor(() => expect(screen.queryByTestId("findings-other-folder")).toBeNull());
+    await clickRow("Whole Bible");
+    expect(document.querySelector(".cm-editor")).toBeNull();
+    await clickRow("GEN 1:2");
+    await waitFor(async () => expect(await atCursor()).toBe("\\v 2 there"));
+    await clickRow("GEN 1No");
+    await waitFor(async () => expect(await atCursor()).toBe("\\c 1"));
+    await clickRow("GENNo");
+    await waitFor(async () => expect(await atCursor()).toBe("\\id GEN"));
+    expect(screen.queryByTestId("findings-problem")).toBeNull();
+  });
+
+  it("says why a place can't be found", async () => {
+    const { host } = makeHost({ "/a/x.usfmrev": places("GEN 1:9", "GEN 7", "EXO") });
+    render(<UsfmShell host={host} />);
+    openPanels();
+    await screen.findByTestId("findings-list");
+    const problem = () => screen.queryByTestId("findings-problem")?.textContent;
+    await clickRow("GEN 1:9");
+    expect(problem()).toBe("GEN.usfm has no verse 9 in chapter 1.");
+    setField("Verse", "2"); // no longer about that place
+    expect(problem()).toBeUndefined();
+    await clickRow("GEN 7");
+    expect(problem()).toBe("GEN.usfm has no chapter 7.");
+    await clickRow("EXO");
+    expect(problem()).toBe("No file in this folder has the book EXO.");
+    expect(document.querySelector(".cm-editor")).toBeNull();
+  });
+
+  it("says so when two files have the book", async () => {
+    const { host } = makeHost({ "/a/x.usfmrev": places("GEN") });
+    host.listFiles = async () => ["GEN.usfm", "copy.usfm"].map((name) => ({ id: `/a/${name}`, name }));
+    host.readFile = async () => GEN;
+    host.readFilePickerHeader = async () => "\\id GEN";
+    render(<UsfmShell host={host} />);
+    openPanels();
+    await screen.findByTestId("findings-list");
+    await clickRow("GEN");
+    expect(screen.getByTestId("findings-problem").textContent).toBe(
+      "Several files have the book GEN: copy.usfm, GEN.usfm.",
+    );
+  });
+
+  it("does not go to files of another folder, and offers to open the review's own", async () => {
+    const { host } = makeHost({ "/b/x.usfmrev": places("GEN 1:2") });
+    host.pickCompanion = async (kind) => host.readCompanion(kind, "/b/x.usfmrev");
+    render(<UsfmShell host={host} />);
+    openPanels();
+    await act(async () => click("review-load"));
+    await clickRow("GEN");
+    expect(document.querySelector(".cm-editor")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Resolved: GEN 1:2"));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open its folder" })));
+    expect(screen.queryByTestId("findings-other-folder")).toBeNull();
+    // The review stays open with its changes, so there is nothing to ask.
+    expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Resolved: GEN 1:2").checked).toBe(true);
+    await clickRow("GEN");
+    await waitFor(async () => expect(await atCursor()).toBe("\\v 2 there"));
   });
 });

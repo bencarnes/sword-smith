@@ -1,4 +1,14 @@
-import { listFindings, placeLabel, typeKey, usedTypes, type FindingFilter, type Review } from "./review-model.js";
+import { panelButtonClass } from "../companion-file/CompanionFilePanel.js";
+import {
+  isFiltering,
+  listFindings,
+  NO_FILTER,
+  placeLabel,
+  typeKey,
+  usedTypes,
+  type FindingFilter,
+  type Review,
+} from "./review-model.js";
 
 export interface FindingsPanelProps {
   /** `null` when no review is loaded. */
@@ -7,8 +17,15 @@ export interface FindingsPanelProps {
   readonly onFilterChange: (filter: FindingFilter) => void;
   readonly selectedId: string | null;
   readonly onSelect: (id: string) => void;
+  /** Why the last click on a finding did not go to its place. */
+  readonly problem: string | null;
+  /** Set when the review is from another folder than the open one, so clicks can't go to the text. */
+  readonly onOpenReviewFolder: (() => void) | null;
   readonly onResolvedChange: (id: string, resolved: boolean) => void;
 }
+
+const noticeClass =
+  "flex shrink-0 flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-1 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200";
 
 /** Bottom panel that lists the findings of the review. */
 export function FindingsPanel({
@@ -17,6 +34,8 @@ export function FindingsPanel({
   onFilterChange,
   selectedId,
   onSelect,
+  problem,
+  onOpenReviewFolder,
   onResolvedChange,
 }: FindingsPanelProps) {
   if (!review) {
@@ -69,7 +88,32 @@ export function FindingsPanel({
         <span className="ml-auto" data-testid="findings-hidden">
           {hidden > 0 ? `${hidden} of ${review.findings.length} hidden by the filters` : null}
         </span>
+        {isFiltering(review, filter) ? (
+          <button
+            type="button"
+            className={panelButtonClass}
+            onClick={() => onFilterChange(NO_FILTER)}
+            data-testid="findings-clear-filters"
+          >
+            Clear filters
+          </button>
+        ) : null}
       </div>
+      {onOpenReviewFolder ? (
+        <div className={noticeClass} data-testid="findings-other-folder">
+          <span>
+            This review is from another folder than the open one, so clicking a finding does not go to its place in
+            the text.
+          </span>
+          <button type="button" className={panelButtonClass} onClick={onOpenReviewFolder}>
+            Open its folder
+          </button>
+        </div>
+      ) : problem ? (
+        <div role="status" className={noticeClass} data-testid="findings-problem">
+          {problem}
+        </div>
+      ) : null}
       <ul className="min-h-0 flex-1 overflow-auto py-1" data-testid="findings-list">
         {shown.map((finding) => {
           const place = placeLabel(finding);

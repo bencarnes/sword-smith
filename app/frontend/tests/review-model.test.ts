@@ -14,7 +14,7 @@ import {
   type Finding,
   type Review,
 } from "../src/components/review/review-model.js";
-import { usfmPlaceAtOffset } from "../src/model/index.js";
+import { findUsfmPlace, usfmPlaceAtOffset } from "../src/model/index.js";
 
 const file = (...findings: object[]) => JSON.stringify({ version: 1, findings });
 const finding = (id: string, rest: Partial<Finding> = {}): Finding => ({
@@ -183,5 +183,36 @@ describe("usfmPlaceAtOffset", () => {
   it("uses the first book before its marker, and nothing without a book", () => {
     expect(usfmPlaceAtOffset("\n\\id GEN", 0)).toEqual({ book: "GEN" });
     expect(usfmPlaceAtOffset("\\c 1\n\\v 1 x", 9)).toEqual({});
+  });
+});
+
+describe("findUsfmPlace", () => {
+  const usfm = "\\id GEN\n\\c 1\n\\v 1-2 A\n\\v 3a B\n\\v 3b C\n\\v 4 D\n\\v 10 E\n\\c 2\n\\v 1 F\n\\id EXO\n\\c 3\n\\v 1 G\n";
+  const find = (chapter?: string, verse?: string) => {
+    const found = findUsfmPlace(usfm, { book: "GEN", chapter, verse });
+    return "missing" in found ? found : usfm.slice(found.offset).split("\n")[0];
+  };
+
+  it("finds the start of the book, chapter and verse", () => {
+    expect(find()).toBe("\\id GEN");
+    expect(find("2")).toBe("\\c 2");
+    expect(find("2", "1")).toBe("\\v 1 F");
+    expect(find("1", "3b")).toBe("\\v 3b C");
+  });
+
+  it("finds verses in bridges and parts", () => {
+    expect(find("1", "2")).toBe("\\v 1-2 A");
+    expect(find("1", "3")).toBe("\\v 3a B");
+    expect(find("1", "4a")).toBe("\\v 4 D");
+    expect(find("1", "4-5")).toBe("\\v 4 D");
+    expect(findUsfmPlace("\\id GEN\n\\c 1\n\\v 1\u200F-2 A", { chapter: "1", verse: "2" })).toEqual({ offset: 13 });
+  });
+
+  it("tells what is missing", () => {
+    expect(find("9")).toEqual({ missing: "chapter" });
+    expect(find("9", "1")).toEqual({ missing: "chapter" });
+    expect(find("2", "2")).toEqual({ missing: "verse" });
+    expect(find("1", "3c")).toEqual({ missing: "verse" });
+    expect(find("3", "1")).toEqual({ missing: "chapter" }); // of the second book
   });
 });

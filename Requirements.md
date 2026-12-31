@@ -303,6 +303,10 @@ A **review file** holds a review. Its name ends in `.usfmrev`, and [ReviewFileFo
 
 **18.9** The [findings panel](UITerminology.md#bottom-panel-contents) must list the findings in the order of their places, with each one's place, type and first comment, and whether it is resolved.
 
-**18.10** The user must be able to leave out the resolved findings, and to show only findings of certain types. The app must show how many findings are hidden.
+**18.10** The user must be able to leave out the resolved findings, and to show only findings of certain types. The app must show how many findings are hidden, and the user must be able to clear the filters in one step.
 
-**18.11** Clicking a finding in the findings panel must show its details in the review panel.
+**18.11** Clicking a finding in the findings panel must show its details in the review panel, and go to its place in the text, opening the file if needed. A finding about a verse goes to that verse, or to the group of verses that it is in, such as verses 1-2. A finding about a chapter goes to the start of the chapter, and one about a book to the start of the file.
+
+**18.12** The app must find the file by the book code in it, not by its name, and only in the folder that the review file is in. If another folder is open, the app must say so and offer to open the right one.
+
+**18.13** If the place of a finding cannot be found, the app must say why.
