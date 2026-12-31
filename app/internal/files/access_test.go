@@ -44,6 +44,8 @@ func TestAllowedForReadWrite(t *testing.T) {
 	allowed := []string{
 		"/a/GEN.usfm",
 		"/b/book.SFM",
+		"/b/mine.charpal",
+		"/b/mine.CHARPAL",
 		"/c/SwordSmith_Session.json",
 	}
 	for _, path := range allowed {
@@ -57,6 +59,8 @@ func TestAllowedForReadWrite(t *testing.T) {
 
 	denied := []string{
 		"/a/notes.txt",
+		"/a/charpal",
+		"/a/mine.charpal.txt",
 		"/a/.env",
 		"/a/package.json",
 		"/a/session.json",

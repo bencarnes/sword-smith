@@ -46,7 +46,7 @@ change requests so it is clear which part is meant. Each entry gives the
 | **File list** (file picker) | The list of book buttons inside the Files panel, grouped into sections separated by dividers: Old Testament, New Testament, other standard books, then non‑standard files. Click to open in the active tab group; drag onto a tab group to open there. | `usfm-file-picker/UsfmFilePicker.tsx` |
 | **Folder selector** | Row at the bottom of the Files panel: current folder name, **recent folders** dropdown, **Open file** button, and **Open new folder** button. | `usfm-shell/folder-selector.tsx` |
 | **Search panel** | Sidebar panel for searching across *all* files in the folder: query box, match-case / whole-word / regex toggles, and a **search results** list; clicking a result opens the file and selects the match. | `usfm-shell/search.tsx` |
-| **Character palette panel** | Sidebar panel with the **character grid**: one button per character, which inserts it at the cursor of the active editor. **Edit** switches to editing, where characters can be added, moved and removed. **Load**, **Save** and **Save as** are at the bottom. | `character-palette/CharacterPalette.tsx` |
+| **Character palette panel** | Sidebar panel with the **character grid**: one button per character, which inserts it at the cursor of the active editor. **Edit** switches to editing, where characters can be added, moved and removed. **Load**, **Save** and **Save as** are at the bottom. If the open folder has several palettes, a list at the top offers them. | `character-palette/CharacterPalette.tsx` |
 
 ## Workspace (editing area)
 

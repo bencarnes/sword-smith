@@ -58,8 +58,11 @@ function makeHost(
       const f = files.find((x) => x.id === id);
       return f ? f.usfm : null;
     },
-    async loadFolderPalette() {
-      return { folderPath: host.folderPath };
+    async listFolderPalettes() {
+      return { folderPath: host.folderPath, files: [] };
+    },
+    async readPalette(path) {
+      throw new Error(`no such palette: ${path}`);
     },
     async pickPalette() {
       return null;

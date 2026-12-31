@@ -184,35 +184,19 @@ export namespace main {
 	        this.name = source["name"];
 	    }
 	}
-	export class PaletteFile {
-	    path: string;
-	    name: string;
-	    content: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new PaletteFile(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.path = source["path"];
-	        this.name = source["name"];
-	        this.content = source["content"];
-	    }
-	}
-	export class FolderPalette {
+	export class FolderPalettes {
 	    folderPath: string;
-	    file?: PaletteFile;
+	    files: FileEntry[];
 	    error: string;
 	
 	    static createFrom(source: any = {}) {
-	        return new FolderPalette(source);
+	        return new FolderPalettes(source);
 	    }
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.folderPath = source["folderPath"];
-	        this.file = this.convertValues(source["file"], PaletteFile);
+	        this.files = this.convertValues(source["files"], FileEntry);
 	        this.error = source["error"];
 	    }
 	
@@ -248,7 +232,22 @@ export namespace main {
 	        this.folderPath = source["folderPath"];
 	    }
 	}
+	export class PaletteFile {
+	    path: string;
+	    name: string;
+	    content: string;
 	
+	    static createFrom(source: any = {}) {
+	        return new PaletteFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.name = source["name"];
+	        this.content = source["content"];
+	    }
+	}
 	export class PreviewResult {
 	    version: number;
 	    html: string;

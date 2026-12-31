@@ -14,16 +14,16 @@ export function GetSystemTheme() {
   return window['go']['main']['App']['GetSystemTheme']();
 }
 
+export function ListFolderPalettes() {
+  return window['go']['main']['App']['ListFolderPalettes']();
+}
+
 export function ListRecentFolders() {
   return window['go']['main']['App']['ListRecentFolders']();
 }
 
 export function ListUsfmFiles(arg1) {
   return window['go']['main']['App']['ListUsfmFiles'](arg1);
-}
-
-export function LoadFolderPalette() {
-  return window['go']['main']['App']['LoadFolderPalette']();
 }
 
 export function LoadSettings() {
@@ -54,8 +54,8 @@ export function ReadFilePickerHeader(arg1) {
   return window['go']['main']['App']['ReadFilePickerHeader'](arg1);
 }
 
-export function SavePalette(arg1, arg2) {
-  return window['go']['main']['App']['SavePalette'](arg1, arg2);
+export function ReadPalette(arg1) {
+  return window['go']['main']['App']['ReadPalette'](arg1);
 }
 
 export function SavePaletteAs(arg1, arg2, arg3) {

@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  EMPTY_PALETTE_TEXT,
-  paletteCharacters,
   parsePalette,
   serializePalette,
-  type PaletteText,
+  type PaletteCharacters,
 } from "../character-palette/palette-model.js";
-import type { UsfmShellHost, UsfmShellPaletteFile } from "./host.js";
+import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellPaletteFile } from "./host.js";
 
 export interface CharacterPaletteState {
   /** Changes whenever another palette takes this one's place. */
@@ -15,8 +13,8 @@ export interface CharacterPaletteState {
   readonly file: { readonly path: string; readonly name: string } | null;
   /** The folder's own palette, loaded without the user asking. It goes away with the folder. */
   readonly fromFolder: boolean;
-  readonly text: PaletteText;
-  /** `text` as it was last loaded or saved. */
+  readonly characters: PaletteCharacters;
+  /** The text of the file as it was last loaded or saved. */
   readonly savedText: string;
 }
 
@@ -32,8 +30,14 @@ export interface UseCharacterPaletteOptions {
   readonly onLoadError: (reason: string) => void;
 }
 
+const NO_CHARACTERS: PaletteCharacters = [];
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function isDirty(palette: CharacterPaletteState | null): boolean {
-  return palette != null && serializePalette(palette.text) !== palette.savedText;
+  return palette != null && serializePalette(palette.characters) !== palette.savedText;
 }
 
 /** The shell's character palette. Kept here, not in the panel, so it survives switching panels. */
@@ -44,6 +48,7 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
 
   const [palette, setPaletteState] = useState<CharacterPaletteState | null>(null);
   const paletteRef = useRef(palette);
+  const [folderFiles, setFolderFiles] = useState<readonly UsfmShellFileEntry[]>([]);
   const nextIdRef = useRef(1);
   const folderRef = useRef<string | null>(null);
   const dialogOpenRef = useRef(false);
@@ -54,14 +59,13 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
   }, []);
 
   const showFile = useCallback(
-    (file: UsfmShellPaletteFile, fromFolder: boolean) => {
-      const text = parsePalette(file.content);
+    (file: UsfmShellPaletteFile, characters: PaletteCharacters, fromFolder: boolean) => {
       setPalette({
         id: nextIdRef.current++,
         file: { path: file.path, name: file.name },
         fromFolder,
-        text,
-        savedText: serializePalette(text),
+        characters,
+        savedText: serializePalette(characters),
       });
     },
     [setPalette],
@@ -81,15 +85,30 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const found = await host.loadFolderPalette();
+      const found = await host.listFolderPalettes();
+      if (cancelled) return;
+      setFolderFiles(found.files);
       // Opening the same folder again is not a change of folder.
-      if (cancelled || found.folderPath === folderRef.current) return;
+      if (found.folderPath === folderRef.current) return;
+
+      // With several, the user picks one in the panel.
+      let own: { file: UsfmShellPaletteFile; characters: PaletteCharacters } | null = null;
+      let problem = found.error;
+      if (found.files.length === 1) {
+        try {
+          const file = await host.readPalette(found.files[0]!.id);
+          own = { file, characters: parsePalette(file.content) };
+        } catch (error) {
+          problem = errorText(error);
+        }
+        if (cancelled) return;
+      }
       const previousFolder = folderRef.current ?? "";
       folderRef.current = found.folderPath;
-      if (found.error) optionsRef.current.onLoadError(found.error);
+      if (problem) optionsRef.current.onLoadError(problem);
 
       const current = paletteRef.current;
-      if (!found.file && !current?.fromFolder) return;
+      if (!own && !current?.fromFolder) return;
       if (isDirty(current) && !(await optionsRef.current.confirmReplace("folder", previousFolder))) {
         // The user chose to keep it, so from now on it is theirs rather than the old folder's.
         const kept = paletteRef.current;
@@ -97,7 +116,7 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
         return;
       }
       if (cancelled) return;
-      if (found.file) showFile(found.file, true);
+      if (own) showFile(own.file, own.characters, true);
       else setPalette(null);
     })();
     return () => {
@@ -112,32 +131,50 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
       id,
       file: null,
       fromFolder: false,
-      text: EMPTY_PALETTE_TEXT,
-      savedText: serializePalette(EMPTY_PALETTE_TEXT),
+      characters: NO_CHARACTERS,
+      savedText: serializePalette(NO_CHARACTERS),
     });
     return id;
   }, [setPalette]);
 
-  const load = useCallback(async () => {
-    try {
-      const file = await withDialog(() => host.pickPalette());
-      if (!file) return;
-      if (
-        isDirty(paletteRef.current) &&
-        !(await optionsRef.current.confirmReplace("load", folderRef.current ?? ""))
-      ) {
-        return;
+  const loadFrom = useCallback(
+    async (read: () => Promise<UsfmShellPaletteFile | null>) => {
+      try {
+        const file = await read();
+        if (!file) return;
+        const characters = parsePalette(file.content);
+        if (
+          isDirty(paletteRef.current) &&
+          !(await optionsRef.current.confirmReplace("load", folderRef.current ?? ""))
+        ) {
+          return;
+        }
+        showFile(file, characters, false);
+      } catch (error) {
+        optionsRef.current.onLoadError(errorText(error));
       }
-      showFile(file, false);
-    } catch (error) {
-      optionsRef.current.onLoadError(error instanceof Error ? error.message : String(error));
-    }
-  }, [host, showFile, withDialog]);
+    },
+    [showFile],
+  );
+
+  /** Load a palette that the user picks in the system's dialog, from any folder. */
+  const load = useCallback(
+    () => loadFrom(() => withDialog(() => host.pickPalette())),
+    [host, loadFrom, withDialog],
+  );
+
+  /** Load one of `folderFiles`. */
+  const loadFolderFile = useCallback(
+    async (path: string) => {
+      if (path !== paletteRef.current?.file?.path) await loadFrom(() => host.readPalette(path));
+    },
+    [host, loadFrom],
+  );
 
   const edit = useCallback(
-    (change: (text: PaletteText) => PaletteText) => {
+    (change: (characters: PaletteCharacters) => PaletteCharacters) => {
       const current = paletteRef.current;
-      if (current) setPalette({ ...current, text: change(current.text) });
+      if (current) setPalette({ ...current, characters: change(current.characters) });
     },
     [setPalette],
   );
@@ -147,7 +184,7 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
     async (folderPath?: string): Promise<boolean> => {
       const saving = paletteRef.current;
       if (!saving) return true;
-      const content = serializePalette(saving.text);
+      const content = serializePalette(saving.characters);
       const file = await withDialog(() =>
         host.savePaletteAs({
           currentPath: saving.file?.path ?? "",
@@ -165,6 +202,9 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
           savedText: content,
         });
       }
+      // The new file may be in the open folder.
+      const found = await host.listFolderPalettes().catch(() => null);
+      if (found && found.folderPath === folderRef.current) setFolderFiles(found.files);
       return true;
     },
     [host, setPalette, withDialog],
@@ -175,7 +215,7 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
       const saving = paletteRef.current;
       if (!saving) return true;
       if (!saving.file) return saveAs(folderPath);
-      const content = serializePalette(saving.text);
+      const content = serializePalette(saving.characters);
       await host.savePalette(saving.file.path, content);
       // It may have been edited while it was being written.
       const current = paletteRef.current;
@@ -187,14 +227,16 @@ export function useCharacterPalette(options: UseCharacterPaletteOptions) {
 
   const hasUnsavedChanges = useCallback(() => isDirty(paletteRef.current), []);
   const displayName = useCallback(() => paletteRef.current?.file?.name ?? "the new character palette", []);
-  const characters = useMemo(() => (palette ? paletteCharacters(palette.text) : []), [palette]);
 
   return {
     palette,
-    characters,
+    /** The palettes in the open folder. */
+    folderFiles,
+    characters: palette?.characters ?? NO_CHARACTERS,
     dirty: isDirty(palette),
     create,
     load,
+    loadFolderFile,
     edit,
     save,
     saveAs,

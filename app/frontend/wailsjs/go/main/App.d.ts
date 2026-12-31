@@ -9,11 +9,11 @@ export function GetHostInfo():Promise<main.HostInfo>;
 
 export function GetSystemTheme():Promise<string>;
 
+export function ListFolderPalettes():Promise<main.FolderPalettes>;
+
 export function ListRecentFolders():Promise<Array<session.RecentFolder>>;
 
 export function ListUsfmFiles(arg1:string):Promise<Array<main.FileEntry>>;
-
-export function LoadFolderPalette():Promise<main.FolderPalette>;
 
 export function LoadSettings():Promise<session.ApplicationSettings>;
 
@@ -29,7 +29,7 @@ export function ReadFile(arg1:string):Promise<string>;
 
 export function ReadFilePickerHeader(arg1:string):Promise<string>;
 
-export function SavePalette(arg1:string,arg2:string):Promise<void>;
+export function ReadPalette(arg1:string):Promise<main.PaletteFile>;
 
 export function SavePaletteAs(arg1:string,arg2:string,arg3:string):Promise<main.PaletteFile>;
 

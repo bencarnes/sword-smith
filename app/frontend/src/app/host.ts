@@ -2,9 +2,9 @@ import type { ApplicationSettings } from "../components/settings-pane/index.js";
 import type { UsfmShellHost } from "../components/usfm-shell/index.js";
 import {
   GetHostInfo,
+  ListFolderPalettes,
   ListRecentFolders,
   ListUsfmFiles,
-  LoadFolderPalette,
   LoadSettings,
   OpenFolder,
   PickFile,
@@ -12,7 +12,7 @@ import {
   PickPalette,
   ReadFile,
   ReadFilePickerHeader,
-  SavePalette,
+  ReadPalette,
   SavePaletteAs,
   SaveSettings,
   WriteFile,
@@ -75,14 +75,17 @@ export function createWailsUsfmShellHost(): UsfmShellHost {
     async writeFile(fileId: string, content: string) {
       await WriteFile(fileId, content);
     },
-    async loadFolderPalette() {
-      return LoadFolderPalette();
+    async listFolderPalettes() {
+      return ListFolderPalettes();
+    },
+    async readPalette(path: string) {
+      return ReadPalette(path);
     },
     async pickPalette() {
       return PickPalette();
     },
     async savePalette(path: string, content: string) {
-      await SavePalette(path, content);
+      await WriteFile(path, content);
     },
     async savePaletteAs({ currentPath, folderPath, content }) {
       return SavePaletteAs(currentPath, folderPath, content);

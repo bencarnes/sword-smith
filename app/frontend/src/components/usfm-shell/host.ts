@@ -60,17 +60,19 @@ export interface UsfmShellHost extends SettingsHost {
    */
   writeFile?(fileId: string, content: string): Promise<void>;
   /**
-   * The current folder's own character palette (`characterpalette.txt`), without `file` when it
-   * has none. `error` says why an existing one could not be read.
+   * List the character palettes (`*.charpal`) in the current folder. `error` says why the
+   * folder could not be read.
    */
-  loadFolderPalette(): Promise<UsfmShellFolderPalette>;
+  listFolderPalettes(): Promise<UsfmShellFolderPalettes>;
+  /** Read a palette listed by {@link listFolderPalettes}. Rejects if unreadable. */
+  readPalette(path: string): Promise<UsfmShellPaletteFile>;
   /** Prompt the user to pick a character palette. Returns `null` on cancel, rejects if unreadable. */
   pickPalette(): Promise<UsfmShellPaletteFile | null>;
   /** Write a palette back to the file it came from. */
   savePalette(path: string, content: string): Promise<void>;
   /**
    * Prompt the user for a file and write the palette to it. Suggests `currentPath` or, when that
-   * is empty, `characterpalette.txt` in `folderPath`. Returns `null` when the user cancels.
+   * is empty, `characters.charpal` in `folderPath`. Returns `null` when the user cancels.
    */
   savePaletteAs(options: {
     readonly currentPath: string;
@@ -86,10 +88,11 @@ export interface UsfmShellPaletteFile {
   readonly content: string;
 }
 
-export interface UsfmShellFolderPalette {
+export interface UsfmShellFolderPalettes {
   /** Empty when no folder is open. */
   readonly folderPath: string;
-  readonly file?: UsfmShellPaletteFile | null;
+  /** The `id` of each is its path. */
+  readonly files: readonly UsfmShellFileEntry[];
   readonly error?: string;
 }
 

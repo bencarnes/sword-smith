@@ -5,22 +5,25 @@ import {
   characterLabel,
   moveCharacter,
   removeCharacter,
-  type PaletteText,
+  type PaletteCharacters,
 } from "./palette-model.js";
 
 export interface CharacterPaletteProps {
   /** `null` when no palette is loaded. `id` changes when another palette takes its place. */
   readonly palette: { readonly id: number; readonly name: string; readonly path?: string } | null;
-  readonly characters: readonly string[];
+  /** The palettes in the open folder. Offered as a list when there are several. */
+  readonly folderFiles: readonly { readonly id: string; readonly name: string }[];
+  readonly characters: PaletteCharacters;
   readonly dirty: boolean;
   /** Insert into the active editor; `null` when there is no editor to insert into. */
   readonly onInsert: ((character: string) => void) | null;
   /** Start an empty palette and return its id. */
   readonly onNew: () => number;
   readonly onLoad: () => void;
+  readonly onLoadFolderFile: (id: string) => void;
   readonly onSave: () => void;
   readonly onSaveAs: () => void;
-  readonly onEdit: (change: (text: PaletteText) => PaletteText) => void;
+  readonly onEdit: (change: (characters: PaletteCharacters) => PaletteCharacters) => void;
 }
 
 const DRAG_THRESHOLD_PX = 5;
@@ -31,11 +34,13 @@ const buttonClass =
 /** Sidebar panel with a grid of characters to insert into the active editor. */
 export function CharacterPalette({
   palette,
+  folderFiles,
   characters,
   dirty,
   onInsert,
   onNew,
   onLoad,
+  onLoadFolderFile,
   onSave,
   onSaveAs,
   onEdit,
@@ -52,11 +57,39 @@ export function CharacterPalette({
   useEffect(() => () => stopDragRef.current?.(), []);
   useEffect(() => setSelectedIndex(null), [editing, palette?.id]);
 
+  const folderList =
+    folderFiles.length > 1 ? (
+      <div className="flex shrink-0 flex-col gap-1 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+        <p className="text-xs text-gray-600 dark:text-gray-400">Palettes in this folder:</p>
+        <ul className="max-h-32 overflow-y-auto" data-testid="character-palette-folder-list">
+          {folderFiles.map((file) => {
+            const current = file.id === palette?.path;
+            return (
+              <li key={file.id}>
+                <button
+                  type="button"
+                  aria-current={current || undefined}
+                  title={file.id}
+                  onClick={() => onLoadFolderFile(file.id)}
+                  className={`w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                    current ? "font-semibold" : ""
+                  }`}
+                >
+                  {file.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ) : null;
+
   if (!palette) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 text-sm" data-testid="character-palette">
-        <p className="text-gray-600 dark:text-gray-400">No character palette is loaded.</p>
-        <div className="flex flex-wrap gap-2">
+      <div className="flex min-h-0 flex-1 flex-col text-sm" data-testid="character-palette">
+        {folderList}
+        <p className="p-3 text-gray-600 dark:text-gray-400">No character palette is loaded.</p>
+        <div className="flex flex-wrap gap-2 px-3">
           <button type="button" className={buttonClass} onClick={onLoad} data-testid="character-palette-load">
             Load…
           </button>
@@ -77,18 +110,18 @@ export function CharacterPalette({
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= characters.length) return;
-    onEdit((text) => moveCharacter(text, from, to));
+    onEdit((current) => moveCharacter(current, from, to));
     setSelectedIndex(to);
   };
 
   const remove = (index: number) => {
-    onEdit((text) => removeCharacter(text, index));
+    onEdit((current) => removeCharacter(current, index));
     setSelectedIndex(null);
   };
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    onEdit((text) => addCharacters(text, newCharacters));
+    onEdit((current) => addCharacters(current, newCharacters));
     setNewCharacters("");
   };
 
@@ -127,6 +160,7 @@ export function CharacterPalette({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="character-palette">
+      {folderList}
       <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
         <div
           className={`min-w-0 flex-1 truncate text-sm ${dirty ? "italic" : ""}`}
@@ -200,7 +234,8 @@ export function CharacterPalette({
             </button>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Click a character to select it, or drag it to another place.
+            For a character you cannot type, add its code, such as U+00A0. Click a character to select it,
+            or drag it to another place.
           </p>
         </div>
       ) : null}

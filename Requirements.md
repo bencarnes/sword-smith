@@ -246,7 +246,14 @@ Some markers come in pairs, with an **end marker** that closes what the first on
 
 A **character palette** is a collection of characters that the user's keyboard may not have. It is shown in the [character palette panel](UITerminology.md#sidebar-panels).
 
-A **palette file** is a text file that lists the characters of a palette, with spaces or line breaks between them.
+A **palette file** holds the characters of a palette. It is a UTF-8 text file in JSON format, and its name ends in `.charpal`:
+
+```json
+{
+  "version": 1,
+  "characters": ["é", "ñ", "ʼ", "\u0301", "\u00a0"]
+}
+```
 
 **17.1** Clicking a character in the palette must insert it at the cursor in the editor of the active file, in place of any selected text.
 
@@ -254,20 +261,20 @@ A **palette file** is a text file that lists the characters of a palette, with s
 
 **17.3** Pointing at a character must show its Unicode code, so characters that look alike can be told apart.
 
-**17.4** Characters that cannot be seen on their own, such as combining accents, must be shown in a way that the user can recognize.
+**17.4** Characters that cannot be seen on their own, such as combining accents and the no-break space, must be shown in a way that the user can recognize.
 
 **17.5** The user must be able to add characters, remove them and change their order.
 
-**17.6** The user must be able to start a new palette, load one from a palette file, and save it to the same file or another one.
+**17.6** The user must be able to start a new palette, load one from a palette file, and save it to the same file or another one. Palettes can be loaded from and saved to any folder.
 
-**17.7** Whatever stands between spaces or line breaks in a palette file must count as one character, because some letters are made of several Unicode characters.
+**17.7** Each entry in the list of a palette file must count as one character, because some letters are made of several Unicode characters.
 
-**17.8** Saving a palette must keep the line breaks its file had.
+**17.8** Characters that people could not read in a palette file, such as spaces, invisible characters and combining accents on their own, must be saved as codes such as `\u0301`.
 
-**17.9** If the current folder has a palette file called `characterpalette.txt`, the app must load it when the folder is opened. If the folder has none, there must be no palette, except as in 17.10.
+**17.9** If the current folder has exactly one palette file, the app must load it when the folder is opened. If it has several, the app must load none and let the user pick one from a list. If it has none, there must be no palette. 17.10 gives an exception.
 
-**17.10** A palette that the user loaded or started must stay when the user changes to a folder without a `characterpalette.txt`.
+**17.10** A palette that the user loaded or started must stay when the user changes to a folder with no palette file or with several.
 
 **17.11** The app must ask the user before a palette with unsaved changes is replaced or closed.
 
-**17.12** If a palette file cannot be loaded or saved, the app must say so and give the reason. This includes files that are not UTF-8 text.
+**17.12** If a palette file cannot be loaded or saved, the app must say so and give the reason. This includes files that are not UTF-8 text, have the wrong structure or were made by a newer version of the app.

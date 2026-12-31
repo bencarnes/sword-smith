@@ -904,11 +904,13 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                       }
                     : null
                 }
+                folderFiles={palette.folderFiles}
                 characters={palette.characters}
                 dirty={palette.dirty}
                 onInsert={insertIntoActiveTab}
                 onNew={palette.create}
                 onLoad={() => void palette.load()}
+                onLoadFolderFile={(path) => void palette.loadFolderFile(path)}
                 onSave={() => savePaletteFromPanel(() => palette.save())}
                 onSaveAs={() => savePaletteFromPanel(() => palette.saveAs())}
                 onEdit={palette.edit}

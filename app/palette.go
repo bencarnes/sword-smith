@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -15,36 +17,46 @@ type PaletteFile struct {
 	Content string `json:"content"`
 }
 
-// FolderPalette is the character palette of the current folder. File is nil when the
-// folder has none, or when it could not be read; Error then gives the reason.
-type FolderPalette struct {
-	FolderPath string       `json:"folderPath"`
-	File       *PaletteFile `json:"file"`
-	Error      string       `json:"error"`
+// FolderPalettes lists the character palettes in the current folder. Error gives the
+// reason if the folder could not be read.
+type FolderPalettes struct {
+	FolderPath string      `json:"folderPath"`
+	Files      []FileEntry `json:"files"`
+	Error      string      `json:"error"`
 }
 
-var paletteFilters = []runtime.FileFilter{
-	{DisplayName: "Text files (*.txt)", Pattern: "*.txt;*.TXT"},
-	{DisplayName: "All files", Pattern: "*"},
-}
+// newPaletteName is the name suggested for a palette without a file.
+const newPaletteName = "characters" + files.PaletteExtension
 
-// LoadFolderPalette reads characterpalette.txt in the current folder.
-func (a *App) LoadFolderPalette() FolderPalette {
-	result := FolderPalette{FolderPath: a.data.CurrentFolder}
-	if result.FolderPath == "" {
-		return result
-	}
-	path := filepath.Join(result.FolderPath, files.PaletteFileName)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return result
-	}
-	file, err := a.openPalette(path)
-	if err != nil {
+var paletteFilters = []runtime.FileFilter{{
+	DisplayName: "Character palettes (*.charpal)",
+	// Patterns are case-sensitive on Linux.
+	Pattern: "*.charpal;*.CHARPAL",
+}}
+
+// ListFolderPalettes lists the *.charpal files in the current folder.
+func (a *App) ListFolderPalettes() FolderPalettes {
+	result := FolderPalettes{FolderPath: a.data.CurrentFolder, Files: []FileEntry{}}
+	entries, err := listFiles(result.FolderPath, files.IsPalettePath)
+	switch {
+	case err == nil:
+		result.Files = entries
+	case !errors.Is(err, os.ErrNotExist): // a folder that is gone has no palettes
 		result.Error = err.Error()
-		return result
 	}
-	result.File = file
 	return result
+}
+
+// ReadPalette reads a palette file from any folder.
+func (a *App) ReadPalette(path string) (*PaletteFile, error) {
+	if !files.IsPalettePath(path) {
+		return nil, fmt.Errorf("%s is not a character palette (*%s)", filepath.Base(path), files.PaletteExtension)
+	}
+	content, err := a.files.Read(path)
+	if err != nil {
+		return nil, err
+	}
+	return &PaletteFile{Path: path, Name: filepath.Base(path), Content: string(content)}, nil
 }
 
 // PickPalette prompts the user to choose a palette file and reads it. It returns nil
@@ -57,52 +69,37 @@ func (a *App) PickPalette() (*PaletteFile, error) {
 	if err != nil || path == "" {
 		return nil, err
 	}
-	return a.openPalette(path)
-}
-
-// openPalette reads a palette from a path that the user chose or that belongs to the
-// current folder.
-func (a *App) openPalette(path string) (*PaletteFile, error) {
-	if err := a.files.AllowPalette(path); err != nil {
-		return nil, err
-	}
-	content, err := a.files.ReadPalette(path)
-	if err != nil {
-		return nil, err
-	}
-	return &PaletteFile{Path: path, Name: filepath.Base(path), Content: content}, nil
-}
-
-// SavePalette writes a palette back to the file it came from.
-func (a *App) SavePalette(path string, content string) error {
-	return a.files.WritePalette(path, content)
+	return a.ReadPalette(path)
 }
 
 // SavePaletteAs prompts the user for a file and writes the palette to it. The dialog
-// suggests currentPath or, for a palette without a file, characterpalette.txt in
+// suggests currentPath or, for a palette without a file, characters.charpal in
 // folderPath. It returns nil if the user cancels.
 func (a *App) SavePaletteAs(currentPath string, folderPath string, content string) (*PaletteFile, error) {
-	dir, name := folderPath, files.PaletteFileName
+	suggested := filepath.Join(folderPath, newPaletteName)
 	if currentPath != "" {
-		dir, name = filepath.Dir(currentPath), filepath.Base(currentPath)
+		suggested = currentPath
 	}
-	// The dialog fails on some systems when it is told to start in a missing folder.
-	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		dir = ""
-	}
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title:            "Save character palette",
-		DefaultDirectory: dir,
-		DefaultFilename:  name,
-		Filters:          paletteFilters,
-	})
+	path, err := pickSavePath(suggested, files.PaletteExtension,
+		func(suggested string) (string, error) {
+			dir := filepath.Dir(suggested)
+			// The dialog fails on some systems when it is told to start in a missing folder.
+			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+				dir = ""
+			}
+			return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+				Title:            "Save character palette",
+				DefaultDirectory: dir,
+				DefaultFilename:  filepath.Base(suggested),
+				Filters:          paletteFilters,
+			})
+		},
+		a.confirmOverwrite,
+	)
 	if err != nil || path == "" {
 		return nil, err
 	}
-	if err := a.files.AllowPalette(path); err != nil {
-		return nil, err
-	}
-	if err := a.files.WritePalette(path, content); err != nil {
+	if err := a.files.Write(path, []byte(content)); err != nil {
 		return nil, err
 	}
 	return &PaletteFile{Path: path, Name: filepath.Base(path), Content: content}, nil

@@ -8,15 +8,22 @@ import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen, waitFor } from "./testing-react.ts";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
 import type { UsfmShellHost, UsfmShellPaletteFile } from "../src/components/usfm-shell/host.js";
+import { serializePalette } from "../src/components/character-palette/palette-model.js";
 import { createFixtureUsfmShellHost } from "./fixture-host.ts";
 
 const GEN = "\\id GEN\n\\c 1\n\\p\n\\v 1 hi";
 
-function paletteFile(folder: string, content: string, name = "characterpalette.txt"): UsfmShellPaletteFile {
-  return { path: `${folder}/${name}`, name, content };
+/** The text of a palette file with the characters in `list`, which are separated by spaces. */
+const json = (list: string) => serializePalette(list.split(" "));
+
+function paletteFile(folder: string, list: string, name = "characters.charpal"): UsfmShellPaletteFile {
+  return { path: `${folder}/${name}`, name, content: json(list) };
 }
 
-/** Two folders, /a and /b, that have the given palettes. "Open new folder" switches to the other one. */
+/**
+ * Two folders, /a and /b, and palette files by path, each with its characters separated by
+ * spaces. "Open new folder" switches to the other folder.
+ */
 function makePaletteHost(palettes: Record<string, string> = {}) {
   const folder = (path: string) => ({
     path,
@@ -24,25 +31,28 @@ function makePaletteHost(palettes: Record<string, string> = {}) {
     files: [{ entry: { id: `${path}/GEN.usfm`, name: "GEN.usfm" }, usfm: GEN }],
   });
   const host: UsfmShellHost = createFixtureUsfmShellHost({ folders: [folder("/a"), folder("/b")] });
+  const contents = new Map(Object.entries(palettes).map(([path, list]) => [path, json(list)]));
+  const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   const saved: { path: string; content: string }[] = [];
   const saveAsCalls: { currentPath: string; folderPath: string }[] = [];
-  host.loadFolderPalette = async () => {
-    const content = palettes[host.folderPath];
-    return {
-      folderPath: host.folderPath,
-      file: content == null ? null : paletteFile(host.folderPath, content),
-    };
-  };
+  host.listFolderPalettes = async () => ({
+    folderPath: host.folderPath,
+    files: [...contents.keys()]
+      .filter((path) => path === `${host.folderPath}/${nameOf(path)}`)
+      .map((path) => ({ id: path, name: nameOf(path) })),
+  });
+  host.readPalette = async (path) => ({ path, name: nameOf(path), content: contents.get(path)! });
   host.savePalette = async (path, content) => {
     saved.push({ path, content });
+    contents.set(path, content);
   };
   host.savePaletteAs = async ({ currentPath, folderPath, content }) => {
     saveAsCalls.push({ currentPath, folderPath });
-    const file = paletteFile(folderPath, content);
-    saved.push({ path: file.path, content });
-    return file;
+    const path = `${folderPath}/characters.charpal`;
+    await host.savePalette(path, content);
+    return { path, name: "characters.charpal", content };
   };
-  return { host, saved, saveAsCalls };
+  return { host, contents, saved, saveAsCalls };
 }
 
 const openPanel = () => fireEvent.click(screen.getByRole("tab", { name: "Character palette" }));
@@ -78,7 +88,7 @@ describe("character palette", () => {
   });
 
   it("shows the folder's palette, and none for a folder without one", async () => {
-    render(<UsfmShell host={makePaletteHost({ "/a": "é ñ\nʼ" }).host} />);
+    render(<UsfmShell host={makePaletteHost({ "/a/x.charpal": "é ñ ʼ" }).host} />);
     openPanel();
     await waitFor(() => expect(cellTexts()).toEqual(["é", "ñ", "ʼ"]));
     expect(cells()[2]!.title).toBe("U+02BC");
@@ -87,7 +97,7 @@ describe("character palette", () => {
   });
 
   it("inserts over the selection as one undoable edit", async () => {
-    render(<UsfmShell host={makePaletteHost({ "/a": "é ñ" }).host} />);
+    render(<UsfmShell host={makePaletteHost({ "/a/x.charpal": "é ñ" }).host} />);
     const view = await openGenesis();
     openPanel();
     await waitFor(() => expect(cells()[0]?.disabled).toBe(false));
@@ -109,7 +119,7 @@ describe("character palette", () => {
   });
 
   it("cannot insert without an editor", async () => {
-    render(<UsfmShell host={makePaletteHost({ "/a": "é" }).host} />);
+    render(<UsfmShell host={makePaletteHost({ "/a/x.charpal": "é" }).host} />);
     openPanel();
     await waitFor(() => expect(cells()).toHaveLength(1));
     expect(cells()[0]!.disabled).toBe(true);
@@ -129,7 +139,7 @@ describe("character palette", () => {
   });
 
   it("adds, moves and removes characters, and saves to the same file", async () => {
-    const { host, saved } = makePaletteHost({ "/a": "é ñ\nʼ\n" });
+    const { host, saved } = makePaletteHost({ "/a/x.charpal": "é ñ ʼ" });
     render(<UsfmShell host={host} />);
     openPanel();
     await waitFor(() => expect(cells()).toHaveLength(3));
@@ -143,11 +153,11 @@ describe("character palette", () => {
     expect(screen.getByLabelText("Unsaved changes")).toBeTruthy();
     click("character-palette-save");
     await waitFor(() => expect(screen.queryByLabelText("Unsaved changes")).toBeNull());
-    expect(saved).toEqual([{ path: "/a/characterpalette.txt", content: "ñ é\nʼ ø\n" }]);
+    expect(saved).toEqual([{ path: "/a/x.charpal", content: json("ñ é ʼ ø") }]);
   });
 
   it("moves a character by dragging", async () => {
-    render(<UsfmShell host={makePaletteHost({ "/a": "a b c" }).host} />);
+    render(<UsfmShell host={makePaletteHost({ "/a/x.charpal": "a b c" }).host} />);
     openPanel();
     await waitFor(() => expect(cells()).toHaveLength(3));
     click("character-palette-edit");
@@ -171,13 +181,13 @@ describe("character palette", () => {
     addCharacter("ʼ");
     await act(async () => click("character-palette-save"));
     expect(saveAsCalls).toEqual([{ currentPath: "", folderPath: "/a" }]);
-    expect(saved[0]!.content).toBe("ʼ");
-    expect(screen.getByTestId("character-palette-name").textContent).toBe("characterpalette.txt");
+    expect(saved[0]!.content).toBe(json("ʼ"));
+    expect(screen.getByTestId("character-palette-name").textContent).toBe("characters.charpal");
   });
 
   it("keeps a palette the user loaded, unless the new folder has its own", async () => {
-    const { host } = makePaletteHost({ "/b": "ñ" });
-    host.pickPalette = async () => paletteFile("/elsewhere", "ø", "mine.txt");
+    const { host } = makePaletteHost({ "/b/x.charpal": "ñ" });
+    host.pickPalette = async () => paletteFile("/elsewhere", "ø", "mine.charpal");
     render(<UsfmShell host={host} />);
     await switchFolder();
     await waitFor(() => expect(cellTexts()).toEqual(["ñ"]));
@@ -189,8 +199,62 @@ describe("character palette", () => {
     await waitFor(() => expect(cellTexts()).toEqual(["ñ"]));
   });
 
+  it("lists the palettes of a folder with several, and loads the one the user picks", async () => {
+    const { host } = makePaletteHost({ "/a/x.charpal": "é", "/a/y.charpal": "ñ", "/b/x.charpal": "ø" });
+    render(<UsfmShell host={host} />);
+    openPanel();
+    const list = await screen.findByTestId("character-palette-folder-list");
+    expect([...list.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["x.charpal", "y.charpal"]);
+    expect(screen.getByText("No character palette is loaded.")).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "y.charpal" })));
+    expect(cellTexts()).toEqual(["ñ"]);
+    expect(screen.getByRole("button", { name: "y.charpal" }).getAttribute("aria-current")).toBe("true");
+
+    // Picking another one asks about unsaved changes first.
+    addCharacter("å");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "x.charpal" })));
+    await act(async () => click("unsaved-changes-cancel"));
+    expect(cellTexts()).toEqual(["ñ", "å"]);
+  });
+
+  it("closes a folder's own palette in a folder with several, but keeps the user's", async () => {
+    const { host } = makePaletteHost({ "/a/x.charpal": "é", "/b/x.charpal": "ñ", "/b/y.charpal": "ø" });
+    host.pickPalette = async () => paletteFile("/elsewhere", "å", "mine.charpal");
+    render(<UsfmShell host={host} />);
+    openPanel();
+    await waitFor(() => expect(cellTexts()).toEqual(["é"]));
+    expect(screen.queryByTestId("character-palette-folder-list")).toBeNull();
+    await switchFolder();
+    await screen.findByText("No character palette is loaded.");
+
+    await switchFolder(); // back to /a
+    await waitFor(() => expect(cellTexts()).toEqual(["é"]));
+    await act(async () => click("character-palette-load"));
+    await switchFolder();
+    expect(cellTexts()).toEqual(["å"]);
+    expect(screen.getByTestId("character-palette-folder-list")).toBeTruthy();
+  });
+
+  it("lists a palette that was just saved in the folder", async () => {
+    const { host } = makePaletteHost({ "/a/x.charpal": "é" });
+    render(<UsfmShell host={host} />);
+    openPanel();
+    await waitFor(() => expect(cells()).toHaveLength(1));
+    await act(async () => click("character-palette-save-as"));
+    expect(screen.getByTestId("character-palette-folder-list").textContent).toBe("x.charpalcharacters.charpal");
+  });
+
+  it("gives the reason when the folder's palette has the wrong structure", async () => {
+    const { host, contents } = makePaletteHost();
+    contents.set("/a/x.charpal", "é ñ");
+    render(<UsfmShell host={host} />);
+    expect((await screen.findByTestId("file-error-dialog")).textContent).toContain("not valid JSON");
+    openPanel();
+    expect(screen.getByText("No character palette is loaded.")).toBeTruthy();
+  });
+
   it("asks before a folder change loses edits, and keeps them on cancel", async () => {
-    const { host, saved } = makePaletteHost({ "/a": "é", "/b": "ñ" });
+    const { host, saved } = makePaletteHost({ "/a/x.charpal": "é", "/b/x.charpal": "ñ" });
     render(<UsfmShell host={host} />);
     openPanel();
     await waitFor(() => expect(cellTexts()).toEqual(["é"]));
@@ -200,7 +264,7 @@ describe("character palette", () => {
     expect(cellTexts()).toEqual(["é", "ø"]);
     await switchFolder(); // back to /a
     await act(async () => click("unsaved-changes-save"));
-    expect(saved).toEqual([{ path: "/a/characterpalette.txt", content: "é ø" }]);
+    expect(saved).toEqual([{ path: "/a/x.charpal", content: json("é ø") }]);
     expect(screen.queryByTestId("unsaved-changes-dialog")).toBeNull();
   });
 
@@ -225,7 +289,7 @@ describe("character palette", () => {
   });
 
   it("gives the reason when a palette cannot be loaded or saved", async () => {
-    const { host } = makePaletteHost({ "/a": "é" });
+    const { host } = makePaletteHost({ "/a/x.charpal": "é" });
     host.pickPalette = () => Promise.reject("the file is not UTF-8 text");
     host.savePalette = () => Promise.reject("disk full");
     render(<UsfmShell host={host} />);

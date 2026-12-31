@@ -1,42 +1,125 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/usfm-tools/sword-smith/internal/files"
 )
 
-func TestLoadFolderPalette(t *testing.T) {
+func writeFiles(t *testing.T, folder string, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestListFolderPalettes(t *testing.T) {
 	app := NewApp()
-	if got := app.LoadFolderPalette(); got != (FolderPalette{}) {
+	if got := app.ListFolderPalettes(); got.FolderPath != "" || len(got.Files) != 0 || got.Error != "" {
 		t.Errorf("no folder open: got %+v", got)
 	}
 
 	folder := t.TempDir()
 	app.data.CurrentFolder = folder
-	if got := app.LoadFolderPalette(); got != (FolderPalette{FolderPath: folder}) {
-		t.Errorf("no palette in the folder: got %+v", got)
-	}
-
-	path := filepath.Join(folder, "characterpalette.txt")
-	if err := os.WriteFile(path, []byte("é ñ\n"), 0o644); err != nil {
+	writeFiles(t, folder, "GEN.usfm", "notes.txt", "a.charpal", "b.CHARPAL")
+	if err := os.Mkdir(filepath.Join(folder, "folder.charpal"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	got := app.LoadFolderPalette()
-	if got.File == nil || *got.File != (PaletteFile{Path: path, Name: "characterpalette.txt", Content: "é ñ\n"}) {
-		t.Fatalf("got %+v", got)
+	got := app.ListFolderPalettes()
+	if got.FolderPath != folder || got.Error != "" || len(got.Files) != 2 ||
+		got.Files[0] != (FileEntry{ID: filepath.Join(folder, "a.charpal"), Name: "a.charpal"}) ||
+		got.Files[1].Name != "b.CHARPAL" {
+		t.Errorf("got %+v", got)
 	}
-	if err := app.SavePalette(path, "ʼ"); err != nil {
-		t.Error(err)
-	}
-	if entries, err := app.ListUsfmFiles(folder); err != nil || len(entries) != 0 {
-		t.Errorf("the palette is in the file list: %v %v", entries, err)
+	if entries, err := app.ListUsfmFiles(folder); err != nil || len(entries) != 1 {
+		t.Errorf("the file list has more than the USFM file: %v %v", entries, err)
 	}
 
+	app.data.CurrentFolder = filepath.Join(folder, "gone")
+	if got := app.ListFolderPalettes(); got.Files == nil || len(got.Files) != 0 || got.Error != "" {
+		t.Errorf("missing folder: got %+v", got)
+	}
+}
+
+func TestReadPalette(t *testing.T) {
+	app := NewApp()
+	folder := t.TempDir()
+	path := filepath.Join(folder, "mine.charpal")
+	if err := app.WriteFile(path, `["é"]`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := app.ReadPalette(path)
+	if err != nil || *got != (PaletteFile{Path: path, Name: "mine.charpal", Content: `["é"]`}) {
+		t.Errorf("got %+v, %v", got, err)
+	}
+
+	writeFiles(t, folder, "GEN.usfm")
+	if _, err := app.ReadPalette(filepath.Join(folder, "GEN.usfm")); err == nil {
+		t.Error("read a USFM file as a palette")
+	}
 	if err := os.WriteFile(path, []byte{0xe9}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := app.LoadFolderPalette(); got.File != nil || got.Error == "" || got.FolderPath != folder {
-		t.Errorf("file that is not UTF-8: got %+v", got)
+	if _, err := app.ReadPalette(path); !errors.Is(err, files.ErrNotUTF8) {
+		t.Errorf("got %v, want ErrNotUTF8", err)
+	}
+}
+
+func TestPickSavePath(t *testing.T) {
+	folder := t.TempDir()
+	writeFiles(t, folder, "taken.charpal")
+	in := func(name string) string {
+		if name == "" {
+			return ""
+		}
+		return filepath.Join(folder, name)
+	}
+
+	for _, test := range []struct {
+		name     string
+		picks    []string // what the user picks each time the dialog opens
+		answers  []bool   // whether to overwrite, each time that is asked
+		want     string
+		lastSeen string // the name suggested by the last dialog
+	}{
+		{"with the extension", []string{"new.charpal"}, nil, "new.charpal", "start.charpal"},
+		{"the system already asked", []string{"taken.charpal"}, nil, "taken.charpal", "start.charpal"},
+		{"upper case", []string{"new.CHARPAL"}, nil, "new.CHARPAL", "start.charpal"},
+		{"adds the extension", []string{"new"}, nil, "new.charpal", "start.charpal"},
+		{"other extension", []string{"new.txt"}, nil, "new.txt.charpal", "start.charpal"},
+		{"overwrite", []string{"taken"}, []bool{true}, "taken.charpal", "start.charpal"},
+		{"do not overwrite", []string{"taken", "other"}, []bool{false}, "other.charpal", "taken.charpal"},
+		{"do not overwrite, then cancel", []string{"taken", ""}, []bool{false}, "", "taken.charpal"},
+		{"cancel", []string{""}, nil, "", "start.charpal"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			picks, answers, seen := test.picks, test.answers, ""
+			got, err := pickSavePath(in("start.charpal"), ".charpal",
+				func(suggested string) (string, error) {
+					seen = suggested
+					pick := picks[0]
+					picks = picks[1:]
+					return in(pick), nil
+				},
+				func(path string) (bool, error) {
+					if len(answers) == 0 {
+						t.Fatalf("asked about %s", path)
+					}
+					answer := answers[0]
+					answers = answers[1:]
+					return answer, nil
+				})
+			if err != nil || got != in(test.want) || seen != in(test.lastSeen) {
+				t.Errorf("got %q, %v after suggesting %q", got, err, seen)
+			}
+			if len(picks) > 0 || len(answers) > 0 {
+				t.Errorf("not asked: %v %v", picks, answers)
+			}
+		})
 	}
 }

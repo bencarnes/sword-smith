@@ -394,8 +394,8 @@ Possible later, not part of this step: findings that cover a range of verses, co
 
 Improve how character palettes (section 11) are named and stored. A palette should work like a review: drop the file into the folder with the USFM files, and the app finds it by its extension, whatever its name is.
 
-- [ ] **Change the extension to `.charpal`.** The load dialog shows only these files, and saving adds the extension if the user leaves it out. If that changes the name to one that already exists, ask before overwriting it, since the system's dialog only checked the name as typed.
-- [ ] **Change the format to JSON,** still in UTF-8. Include a format version, and refuse files from a newer version, or with the wrong structure, with a message. Suggested form:
+- [x] **Change the extension to `.charpal`.** The load dialog shows only these files, and saving adds the extension if the user leaves it out. If that changes the name to one that already exists, ask before overwriting it, since the system's dialog only checked the name as typed. _Done:_ `app/save_path.go` adds the extension and asks before overwriting. Answering "No" opens the save dialog again. It takes any extension, so reviews can use it.
+- [x] **Change the format to JSON,** still in UTF-8. Include a format version, and refuse files from a newer version, or with the wrong structure, with a message. Suggested form: _Done:_ In `palette-model.ts`, which now keeps a plain list of characters. The panel is unchanged when a file is refused, and the message gives the reason.
 
   ```json
   {
@@ -404,15 +404,15 @@ Improve how character palettes (section 11) are named and stored. A palette shou
   }
   ```
 
-- [ ] **Keep files readable for people.** Write combining marks, invisible characters and spaces as codes such as `\u0301`, since they can't be seen or would attach to the quotation mark before them. Write the other characters as they are. The line breaks of a file edited by hand are no longer kept, so the code for that can go.
-- [ ] **Allow whitespace characters in a palette,** such as the no-break space and the thin space, which the text format couldn't hold. Show a short name on their buttons, such as NBSP, as for other invisible characters. The box for adding characters still separates them by spaces, so also accept codes there, such as `U+00A0`.
-- [ ] **Load any palette in the open folder,** when the app starts and when the folder changes, if the folder has exactly one `.charpal` file. With several, load none, and list them in the panel so the user can pick one, as for reviews. Share the code for this with reviews.
-- [ ] **Keep the other rules for changing folders.** A folder without a palette shows none, but a palette that the user loaded or started stays. Decide what happens to that palette when the new folder has several. Suggested: it stays, and the list is still offered.
-- [ ] **Keep loading from and saving to any folder.** "Load" and "Save as" must still work anywhere on the computer, whatever folder is open. Only the automatic loading is limited to the open folder.
-- [ ] **Suggest a name when saving a new palette:** `characters.charpal` in the open folder.
-- [ ] **Simplify the backend.** With its own extension, a palette can be allowed by its name, like USFM files, so the list of allowed paths in `internal/files/palette.go` can go.
-- [ ] **Drop the old format.** No release has included `characterpalette.txt`, so the app doesn't need to read or convert it.
-- [ ] **Update the tests and docs:** any mention of `characterpalette.txt`, and in `Requirements.md`:
+- [x] **Keep files readable for people.** Write combining marks, invisible characters and spaces as codes such as `\u0301`, since they can't be seen or would attach to the quotation mark before them. Write the other characters as they are. The line breaks of a file edited by hand are no longer kept, so the code for that can go. _Done:_ One exception: a combining mark after its own letter is written as it is, because it can be seen there, and codes would make scripts with many marks unreadable.
+- [x] **Allow whitespace characters in a palette,** such as the no-break space and the thin space, which the text format couldn't hold. Show a short name on their buttons, such as NBSP, as for other invisible characters. The box for adding characters still separates them by spaces, so also accept codes there, such as `U+00A0`. _Done:_ Codes also work inside a longer entry, such as `eU+0301`. The panel mentions codes while editing.
+- [x] **Load any palette in the open folder,** when the app starts and when the folder changes, if the folder has exactly one `.charpal` file. With several, load none, and list them in the panel so the user can pick one, as for reviews. Share the code for this with reviews. _Done:_ The list stays after picking one, so the user can switch. The backend part, `listFiles` in `app.go`, works for any kind of file; the frontend part can be shared once reviews exist.
+- [x] **Keep the other rules for changing folders.** A folder without a palette shows none, but a palette that the user loaded or started stays. Decide what happens to that palette when the new folder has several. Suggested: it stays, and the list is still offered. _Done:_ As suggested: it stays, and the list is offered. A palette picked from the list counts as loaded by the user, so it stays too.
+- [x] **Keep loading from and saving to any folder.** "Load" and "Save as" must still work anywhere on the computer, whatever folder is open. Only the automatic loading is limited to the open folder. _Done:_ Done as described.
+- [x] **Suggest a name when saving a new palette:** `characters.charpal` in the open folder. _Done:_ Done as described.
+- [x] **Simplify the backend.** With its own extension, a palette can be allowed by its name, like USFM files, so the list of allowed paths in `internal/files/palette.go` can go. _Done:_ `internal/files/palette.go` is gone. Palettes are read and written like USFM files, and must be UTF-8 too.
+- [x] **Drop the old format.** No release has included `characterpalette.txt`, so the app doesn't need to read or convert it. _Done:_ Done as described.
+- [x] **Update the tests and docs:** any mention of `characterpalette.txt`, and in `Requirements.md` (_Done:_ also the list of palettes in `UITerminology.md`):
   - the definition of a palette file, and 17.7 to 17.10
   - 17.4: also cover spaces, such as the no-break space
   - 17.6: say that palettes can be loaded from and saved to any folder

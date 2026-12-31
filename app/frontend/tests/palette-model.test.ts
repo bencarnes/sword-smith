@@ -4,7 +4,6 @@ import {
   characterCodes,
   characterLabel,
   moveCharacter,
-  paletteCharacters,
   parsePalette,
   removeCharacter,
   serializePalette,
@@ -13,50 +12,60 @@ import {
 const COMBINING_ACUTE = "\u0301";
 
 describe("palette file format", () => {
-  it("splits on any whitespace and keeps combined letters together", () => {
-    const palette = parsePalette(`\uFEFF  a\t b\n\n c${COMBINING_ACUTE}  ${COMBINING_ACUTE}\r\nd\n`);
-    expect(paletteCharacters(palette)).toEqual(["a", "b", `c${COMBINING_ACUTE}`, COMBINING_ACUTE, "d"]);
+  const file = (characters: string) => `{"version": 1, "characters": ${characters}}`;
+
+  it("reads the characters, also after a byte order mark", () => {
+    expect(parsePalette(`\uFEFF${file('["é", "c\\u0301", "\\u00a0"]')}`)).toEqual(["é", "c\u0301", "\u00A0"]);
+    expect(parsePalette(file("[]"))).toEqual([]);
   });
 
-  it("keeps line breaks when saving", () => {
-    for (const text of ["é ñ\nʼ ʻ\n", "é\r\n\r\nñ\r\n", "é ñ", ""]) {
-      expect(serializePalette(parsePalette(text))).toBe(text);
+  it("writes what cannot be seen as codes, and the rest as it is", () => {
+    const characters = ["é", "\u05D0", "\u0301", "\u00A0", "\u200D\u0301", '"', "\\", "𐤀", "\u{E0001}"];
+    const text = serializePalette(characters);
+    expect(text).toBe(
+      '{\n  "version": 1,\n  "characters": ["é", "\u05D0", "\\u0301", "\\u00a0", "\\u200d\\u0301", "\\"", "\\\\", "𐤀", "\\udb40\\udc01"]\n}\n',
+    );
+    expect(parsePalette(text)).toEqual(characters);
+  });
+
+  it("keeps a mark with its letter, so words of the script stay readable", () => {
+    expect(serializePalette(["c\u0301"])).toContain('["c\u0301"]');
+  });
+
+  it("refuses other files with a reason", () => {
+    expect(() => parsePalette("é ñ")).toThrow("not valid JSON");
+    expect(() => parsePalette("")).toThrow("not valid JSON");
+    expect(() => parsePalette('{"version": 2, "characters": {}}')).toThrow("newer version");
+    for (const text of ["null", "[]", "{}", '{"version": "1", "characters": []}', '{"version": 0, "characters": []}']) {
+      expect(() => parsePalette(text)).toThrow("not a character palette");
     }
-  });
-
-  it("has no characters in an empty or blank file", () => {
-    expect(paletteCharacters(parsePalette(""))).toEqual([]);
-    expect(paletteCharacters(parsePalette(" \n\n "))).toEqual([]);
+    for (const characters of ['"é"', "[1]", '[""]', "null"]) {
+      expect(() => parsePalette(file(characters))).toThrow('"characters"');
+    }
   });
 });
 
 describe("editing a palette", () => {
-  const palette = parsePalette("a b\nc d\n");
-  const after = (p: typeof palette) => serializePalette(p);
+  const palette = ["a", "b", "c", "d"];
 
-  it("adds new characters to the last line, skipping known ones", () => {
-    expect(after(addCharacters(palette, " e a  f e "))).toBe("a b\nc d e f\n");
+  it("adds new characters to the end, skipping known ones", () => {
+    expect(addCharacters(palette, " e a  f e ")).toEqual([...palette, "e", "f"]);
     expect(addCharacters(palette, "a b")).toBe(palette);
-    expect(after(addCharacters(parsePalette(""), "x"))).toBe("x");
+    expect(addCharacters([], `c${COMBINING_ACUTE} ${COMBINING_ACUTE}`)).toEqual([`c${COMBINING_ACUTE}`, COMBINING_ACUTE]);
   });
 
-  it("removes a character, and its line when that becomes empty", () => {
-    expect(after(removeCharacter(palette, 2))).toBe("a b\nd\n");
-    expect(after(removeCharacter(removeCharacter(palette, 2), 2))).toBe("a b\n");
-    expect(after(removeCharacter(parsePalette("x"), 0))).toBe("");
-    expect(removeCharacter(palette, 9)).toBe(palette);
+  it("accepts codes, also for whitespace", () => {
+    expect(addCharacters([], "U+00A0 u+2009 U+0065U+0301 U+10900")).toEqual(["\u00A0", "\u2009", "e\u0301", "𐤀"]);
+    expect(addCharacters([], "U+D800 U+110000 U+")).toEqual(["U+D800", "U+110000", "U+"]);
+  });
+
+  it("removes a character", () => {
+    expect(removeCharacter(palette, 2)).toEqual(["a", "b", "d"]);
   });
 
   it("moves a character to exactly the requested index", () => {
-    const source = parsePalette("a b\nc d e\n\nf\n");
-    const list = paletteCharacters(source);
-    for (let from = 0; from < list.length; from++) {
-      for (let to = 0; to < list.length; to++) {
-        const expected = [...list];
-        expected.splice(to, 0, ...expected.splice(from, 1));
-        expect(paletteCharacters(moveCharacter(source, from, to))).toEqual(expected);
-      }
-    }
+    expect(moveCharacter(palette, 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveCharacter(palette, 3, 1)).toEqual(["a", "d", "b", "c"]);
   });
 });
 
@@ -71,6 +80,7 @@ describe("showing a character", () => {
     expect(characterLabel("é")).toEqual({ text: "é", invisible: false });
     expect(characterLabel(COMBINING_ACUTE)).toEqual({ text: `◌${COMBINING_ACUTE}`, invisible: false });
     expect(characterLabel("\u200D")).toEqual({ text: "ZWJ", invisible: true });
+    expect(characterLabel("\u00A0")).toEqual({ text: "NBSP", invisible: true });
     expect(characterLabel("\u2066")).toEqual({ text: "2066", invisible: true });
   });
 });

@@ -192,6 +192,11 @@ func (a *App) fileEntryFor(path string) FileEntry {
 
 // ListUsfmFiles lists *.usfm and *.sfm files in folderPath.
 func (a *App) ListUsfmFiles(folderPath string) ([]FileEntry, error) {
+	return listFiles(folderPath, files.IsUsfmPath)
+}
+
+// listFiles lists the files directly in folderPath whose name matches, sorted by name.
+func listFiles(folderPath string, matches func(name string) bool) ([]FileEntry, error) {
 	if folderPath == "" {
 		return []FileEntry{}, nil
 	}
@@ -201,12 +206,8 @@ func (a *App) ListUsfmFiles(folderPath string) ([]FileEntry, error) {
 	}
 	out := make([]FileEntry, 0, len(entries))
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
 		name := entry.Name()
-		ext := strings.ToLower(filepath.Ext(name))
-		if ext != ".usfm" && ext != ".sfm" {
+		if entry.IsDir() || !matches(name) {
 			continue
 		}
 		fullPath := filepath.Join(folderPath, name)
@@ -215,7 +216,7 @@ func (a *App) ListUsfmFiles(folderPath string) ([]FileEntry, error) {
 	return out, nil
 }
 
-// ReadFile reads an allowlisted USFM or session file.
+// ReadFile reads an allowlisted file, such as a USFM file.
 func (a *App) ReadFile(path string) (string, error) {
 	raw, err := a.files.Read(path)
 	if err != nil {
@@ -229,7 +230,7 @@ func (a *App) ReadFilePickerHeader(path string) (string, error) {
 	return a.files.ReadPickerHeader(path)
 }
 
-// WriteFile writes an allowlisted USFM or session file.
+// WriteFile writes an allowlisted file, such as a USFM file or a character palette.
 func (a *App) WriteFile(path string, content string) error {
 	return a.files.Write(path, []byte(content))
 }
