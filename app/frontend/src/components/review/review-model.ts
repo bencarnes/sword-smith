@@ -11,6 +11,7 @@ export interface ReviewComment {
 
 /** A change that a finding proposes. */
 export interface ReviewFix {
+  /** Empty only while the user has not entered it yet. */
   readonly current: string;
   /** Empty to remove the text. */
   readonly proposed: string;
@@ -123,7 +124,7 @@ export function parseReview(content: string): Review {
 
 /**
  * Write a review as indented JSON with its fields in a fixed order, so that version control
- * shows small changes. Leaves out comments without text.
+ * shows small changes. Leaves out comments without text and fixes without a current text.
  */
 export function serializeReview(review: Review): string {
   // JSON.stringify leaves out the fields that are undefined.
@@ -137,7 +138,8 @@ export function serializeReview(review: Review): string {
     comments: comments
       .filter((c) => c.text.trim() !== "")
       .map(({ text, author, date }) => ({ text, author, date })),
-    fix: fix && { current: fix.current, proposed: fix.proposed },
+    // A fix without its current text is not finished, and the format does not allow it.
+    fix: fix && fix.current !== "" ? { current: fix.current, proposed: fix.proposed } : undefined,
   }));
   return `${JSON.stringify({ $schema: review.schema, version: FORMAT_VERSION, findings }, null, 2)}\n`;
 }
@@ -163,9 +165,13 @@ export function newComment(author: string | undefined): ReviewComment {
   };
 }
 
-/** A finding at `place` that is not in the review yet. */
-export function newFinding(review: Review, place: UsfmPlace, comment: ReviewComment): Finding {
-  return { id: newId(review), ...place, resolved: false, comments: [comment] };
+/**
+ * A finding at `place` that is not in the review yet. `excerpt` is the text it is about, if any:
+ * it starts a fix, which proposes no change yet.
+ */
+export function newFinding(review: Review, place: UsfmPlace, comment: ReviewComment, excerpt = ""): Finding {
+  const fix = excerpt === "" ? undefined : { current: excerpt, proposed: excerpt };
+  return { id: newId(review), ...place, resolved: false, comments: [comment], fix };
 }
 
 export function updateFinding(review: Review, id: string, change: (finding: Finding) => Finding): Review {

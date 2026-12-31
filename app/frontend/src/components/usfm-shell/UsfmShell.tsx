@@ -65,7 +65,7 @@ import {
   normalizeLineEndings,
   type LineEnding,
 } from "./line-offsets.js";
-import { usfmPlaceAtOffset, type UsfmFilePickerGroups, type UsfmPlace } from "../../model/index.js";
+import { findUsfmVerse, usfmPlaceAtOffset, type UsfmFilePickerGroups, type UsfmPlace } from "../../model/index.js";
 import type { UsfmShellFileEntry, UsfmShellHost, UsfmShellRecentFolder } from "./host.js";
 import type { CompanionFileInfo } from "../companion-file/CompanionFilePanel.js";
 import { CharacterPalette } from "../character-palette/CharacterPalette.js";
@@ -78,7 +78,8 @@ import { FindingsPanel } from "../review/FindingsPanel.js";
 import { ReviewPanel } from "../review/ReviewPanel.js";
 import { useCompanionFile, type CompanionFormat } from "./use-companion-file.js";
 import { folderOf, locatePlace } from "./locate-finding.js";
-import { placeLabel, REVIEW_SCHEMA_TEXT } from "../review/review-model.js";
+import { placeLabel, REVIEW_SCHEMA_TEXT, type Finding } from "../review/review-model.js";
+import { useFixes } from "./use-fixes.js";
 import { useReview } from "./use-review.js";
 import type { UsfmPaneEditorCursor } from "../usfm-pane/UsfmPane.js";
 import { buildUsfmFilePickerCatalog, EMPTY_FILE_CATALOG } from "./file-catalog.js";
@@ -357,11 +358,22 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     }
   };
 
+  const activeEditorText = () =>
+    activeEditorTab ? (documentReadersRef.current.get(activeEditorTab.id)?.() ?? activeEditorTab.value) : "";
+
   /** Where the cursor is in the active editor. Without an editor, the book of the active file. */
-  const currentPlace = (): UsfmPlace => {
-    if (!activeEditorTab) return {};
-    const text = documentReadersRef.current.get(activeEditorTab.id)?.() ?? activeEditorTab.value;
-    return usfmPlaceAtOffset(text, activeCursor?.getOffset() ?? 0);
+  const currentPlace = (): UsfmPlace =>
+    activeEditorTab ? usfmPlaceAtOffset(activeEditorText(), activeCursor?.getSelection()?.from ?? 0) : {};
+
+  /** The text selected in the active editor, or empty if any of it is outside the verse at `place`. */
+  const selectedTextIn = (place: UsfmPlace): string => {
+    const selection = activeCursor?.getSelection();
+    if (!selection || selection.from === selection.to || place.verse == null) return "";
+    const text = activeEditorText();
+    if (usfmPlaceAtOffset(text, selection.from).book !== place.book) return "";
+    const verse = findUsfmVerse(text, place);
+    if ("missing" in verse || selection.from < verse.from || selection.to > verse.to) return "";
+    return text.slice(selection.from, selection.to);
   };
 
   /** Save a tab's file. Rejects, leaving the tab unsaved, when the host cannot write it. */
@@ -865,33 +877,54 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
     [folderPath, finding.id, placeLabel(finding)].join("\n");
   const lastFindingClickRef = useRef(0);
 
+  /** Show the place of a finding in an editor. It must have a book, and the review must be in the open folder. */
+  const goToFinding = async (
+    finding: Finding,
+    isCurrent: () => boolean = () => true,
+  ): Promise<{ readonly fileId: string } | { readonly problem: string }> => {
+    if (filesLoading) {
+      return { problem: "The files in the folder are still being read. Try again in a moment." };
+    }
+    try {
+      const located = await locatePlace(finding, fileCatalog, readFileForSearch);
+      if ("problem" in located) return located;
+      const entry = fileEntries.find((f) => f.id === located.fileId);
+      if (!entry) return { problem: "The file is not in the folder anymore." };
+      if (isCurrent()) {
+        await openFileRef.current(entry, { selection: { from: located.offset, to: located.offset } });
+      }
+      return located;
+    } catch (error) {
+      return { problem: `The file could not be read: ${errorText(error)}` };
+    }
+  };
+
   const handleSelectFinding = async (id: string) => {
     review.selectFinding(id);
     setSidebarExpanded(true);
     setSidebarTab("review");
     setFindingProblem(null);
     const click = ++lastFindingClickRef.current;
+    const isCurrent = () => click === lastFindingClickRef.current; // or another finding was clicked since
     const finding = review.file.value.findings.find((f) => f.id === id);
     if (finding?.book == null || reviewIsElsewhere) return;
-    const showProblem = (text: string) => setFindingProblem({ key: findingKey(finding), text });
-    if (filesLoading) {
-      showProblem("The files in the folder are still being read. Try again in a moment.");
-      return;
-    }
-    try {
-      const located = await locatePlace(finding, fileCatalog, readFileForSearch);
-      if (click !== lastFindingClickRef.current) return; // another finding was clicked since
-      if ("problem" in located) {
-        showProblem(located.problem);
-        return;
-      }
-      const entry = fileEntries.find((f) => f.id === located.fileId);
-      if (!entry) return;
-      await openFileRef.current(entry, { selection: { from: located.offset, to: located.offset } });
-    } catch (error) {
-      if (click === lastFindingClickRef.current) showProblem(`The file could not be read: ${errorText(error)}`);
-    }
+    const shown = await goToFinding(finding, isCurrent);
+    if ("problem" in shown && isCurrent()) setFindingProblem({ key: findingKey(finding), text: shown.problem });
   };
+
+  const fixes = useFixes({
+    findings: review.file.value.findings,
+    editor:
+      activeEditorTab && activeCursor
+        ? {
+            fileId: activeEditorTab.fileId,
+            cursor: activeCursor,
+            getText: activeEditorText,
+            select: ({ from, to }) => setModel((p) => workspaceRequestTabSelection(p, activeEditorTab.id, from, to)),
+          }
+        : null,
+    goTo: goToFinding,
+  });
 
   // ---- errors ----
 
@@ -1048,7 +1081,18 @@ export const UsfmShell = forwardRef<UsfmShellHandle, UsfmShellProps>(function Us
                 onLoadFolderFile={(path) => void review.file.loadFolderFile(path)}
                 onSave={() => saveFromPanel("review", () => review.file.save())}
                 onSaveAs={() => saveFromPanel("review", () => review.file.saveAs())}
-                onAddFinding={(comment) => review.addFinding(currentPlace(), comment)}
+                onAddFinding={(comment) => {
+                  const place = currentPlace();
+                  review.addFinding(place, comment, selectedTextIn(place));
+                }}
+                fixProps={{
+                  selectedText: () => (selectedFinding ? selectedTextIn(selectedFinding) : ""),
+                  status: selectedFinding && fixes.statusOf(selectedFinding),
+                  onAction:
+                    selectedFinding && !reviewIsElsewhere
+                      ? (action) => void fixes.run(action, selectedFinding)
+                      : null,
+                }}
                 onChangeFinding={review.changeFinding}
                 onRemoveFinding={review.removeFinding}
                 onExportSchema={() => void handleExportSchema()}

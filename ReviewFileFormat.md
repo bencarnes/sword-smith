@@ -74,7 +74,7 @@ The place decides what a finding is about: a verse, a chapter, a book or, withou
 
 A comment has a `text` and, if known, an `author` and a `date` in ISO 8601 form.
 
-A fix has two required fields. `current` is the text as it is now, and must not be empty. `proposed` is the text to replace it with. It is empty if the text should be removed. A fix belongs on a finding about a verse.
+A fix has two required fields. `current` is the text as it is now, and must not be empty. `proposed` is the text to replace it with. It is empty if the text should be removed. A fix belongs on a finding about a verse. SwordSmith keeps a fix on another finding, but cannot apply it. It looks for exactly the `current` text, including markers and upper and lower case, between the `\v` of the verse and the next verse or chapter.
 
 ## Rules for reading and writing
 

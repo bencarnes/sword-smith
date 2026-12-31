@@ -378,17 +378,17 @@ The user should be able to review the USFM and work through the feedback. A **re
 
 A **fix** is a change that a finding proposes. **Apply fix** makes that change in the text, so the user doesn't have to retype it. Use these names in the app, not "find and replace", which would be confused with replacing text in a search. Each spot that needs a fix gets its own verse-level finding, so each one can be discussed and resolved separately.
 
-- [ ] **Let a verse-level finding have a fix:** a current excerpt and a proposed excerpt, shown as a diff with the differing words highlighted. An empty proposed excerpt means removing the text. If a file has a fix on a finding of another level, keep it and show it, but don't offer to apply it.
-- [ ] **Add an "Apply fix" button,** which replaces the current excerpt with the proposed one within the finding's verse. Only verse-level findings have it. If the excerpt occurs more than once in the verse, the user can step through the places and apply the fix to one or all of them. Match the exact text, including case. A verse runs from its `\v` to the next verse or chapter.
-- [ ] **Edit through the editor, never straight on disk,** so an applied fix can be undone and is saved only when the user saves (requirement 1.5). If the file isn't open, open it first.
-- [ ] **Handle an excerpt that isn't there anymore,** because the text was edited after the review. Say that it was not found, and whether the proposed text is already there. Never replace something that only looks similar.
-- [ ] **Offer to mark the finding resolved after applying its fix,** but don't do it by itself.
+- [x] **Let a verse-level finding have a fix:** a current excerpt and a proposed excerpt, shown as a diff with the differing words highlighted. An empty proposed excerpt means removing the text. If a file has a fix on a finding of another level, keep it and show it, but don't offer to apply it. _Done:_ Text selected within one verse becomes the current text of a new finding. A fix without a current text is not saved, and the panel says so.
+- [x] **Add an "Apply fix" button,** which replaces the current excerpt with the proposed one within the finding's verse. Only verse-level findings have it. If the excerpt occurs more than once in the verse, the user can step through the places and apply the fix to one or all of them. Match the exact text, including case. A verse runs from its `\v` to the next verse or chapter. _Done:_ After "Apply here", it goes on to the next place.
+- [x] **Edit through the editor, never straight on disk,** so an applied fix can be undone and is saved only when the user saves (requirement 1.5). If the file isn't open, open it first. _Done:_ In `use-fixes.ts`. If a tab shows only the preview, its editor appears first.
+- [x] **Handle an excerpt that isn't there anymore,** because the text was edited after the review. Say that it was not found, and whether the proposed text is already there. Never replace something that only looks similar. _Done:_ Also leaves alone text that is already part of the proposed text, so "Spirit" is not replaced again in "Holy Spirit". If the text changes while going through the places, the app shows the place again before changing anything.
+- [x] **Offer to mark the finding resolved after applying its fix,** but don't do it by itself. _Done:_ With a button below the message.
 
 **Finishing**
 
-- [ ] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (which files the app may change) and 2.1 (what the sidebar and bottom bar are for). Describe the file format where other tools' authors can find it. Add the review panel, the findings panel and the new buttons to `UITerminology.md`.
+- [x] **Add tests, and update the docs:** a new section in `Requirements.md`, plus 1.10 (which files the app may change) and 2.1 (what the sidebar and bottom bar are for). Describe the file format where other tools' authors can find it. Add the review panel, the findings panel and the new buttons to `UITerminology.md`. _Done:_ Section 18 of `Requirements.md`, and `ReviewFileFormat.md` for authors of other tools.
 
-Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes. _Only the fixes are left._
+Suggested order: the file format, the panel and the list first, since they are useful without the rest. Then moving to the text, then comments, then fixes. _Everything is done._
 
 Possible later, not part of this step: findings that cover a range of verses, combining the reviews of several people, and marking findings in the editor's text. Replacing text in a chapter, a book or the whole Bible would belong to the search panel, not to reviews.
 

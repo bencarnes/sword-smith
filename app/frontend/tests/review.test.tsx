@@ -1,8 +1,9 @@
 import { registerDomTestHooks } from "./dom-test-hooks.ts";
 
 registerDomTestHooks();
-import { describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createRef } from "react";
+import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen, waitFor, within } from "./testing-react.ts";
 import { UsfmShell, type UsfmShellHandle } from "../src/components/usfm-shell/UsfmShell.js";
@@ -58,6 +59,8 @@ const setField = (label: string, value: string) => {
   fireEvent.change(field, { target: { value } });
   return field;
 };
+const clickRow = (place: string) =>
+  act(async () => fireEvent.click(rows().find((r) => r.textContent!.startsWith(place))!.querySelector("button")!));
 const renderReview = async () => {
   const made = makeHost({ "/a/x.usfmrev": serializeReview({ findings: FINDINGS }) });
   render(<UsfmShell host={made.host} />);
@@ -196,8 +199,6 @@ describe("review", () => {
     expect(screen.queryByTestId("file-error-dialog")).toBeNull();
   });
 
-  const clickRow = (place: string) =>
-    act(async () => fireEvent.click(rows().find((r) => r.textContent!.startsWith(place))!.querySelector("button")!));
   /** The rest of the line that the cursor is on, in the only open editor. */
   const atCursor = async () => {
     const editor = await waitFor(() => {
@@ -329,5 +330,162 @@ describe("review", () => {
     click("review-new");
     await act(async () => click("review-export-schema"));
     expect(screen.getByTestId("file-error-dialog").textContent).toContain("disk full");
+  });
+
+});
+
+describe("fixes of a review", () => {
+  // Fixes edit an editor that has the focus. Browsers report a changed selection after the
+  // editor's update, but happy-dom does so in the middle of it, which CodeMirror does not allow.
+  const ignoreSelectionChange = (event: Event) => event.stopImmediatePropagation();
+  beforeEach(() => document.addEventListener("selectionchange", ignoreSelectionChange, true));
+  afterEach(() => document.removeEventListener("selectionchange", ignoreSelectionChange, true));
+
+  const VERSES = "\\id GEN\n\\c 1\n\\p\n\\v 1 the cat, the dog, the cat\n\\v 2 the cat";
+  const renderFix = async (current: string, proposed: string, verse = "1") => {
+    const review = { findings: [finding("a", { book: "GEN", chapter: "1", verse, fix: { current, proposed } })] };
+    const made = makeHost({ "/a/x.usfmrev": serializeReview(review) });
+    let onDisk = VERSES;
+    made.host.readFile = async () => onDisk;
+    made.host.writeFile = async (_id, content) => void (onDisk = content);
+    render(<UsfmShell host={made.host} />);
+    openPanels();
+    await screen.findByTestId("findings-list");
+    await clickRow("GEN");
+    return { ...made, onDisk: () => onDisk };
+  };
+  const editorView = () => EditorView.findFromDOM(document.querySelector<HTMLElement>(".cm-editor")!)!;
+  const applyFix = () => act(async () => click("fix-apply"));
+  const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const status = () => screen.getByTestId("fix-status").textContent;
+  const line = (n: number) => editorView().state.doc.line(n).text;
+
+  it("applies a fix within its verse only, as one undoable edit that is not saved yet", async () => {
+    const { onDisk } = await renderFix("the dog", "a dog");
+    expect(screen.getByTestId("fix-diff").querySelector("del")!.textContent).toBe("the");
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("The fix is applied."));
+    expect(line(4)).toBe("\\v 1 the cat, a dog, the cat");
+    expect(onDisk()).toBe(VERSES);
+
+    // Offered, not done by itself.
+    const resolved = () => screen.getByLabelText<HTMLInputElement>("Resolved: GEN 1:1").checked;
+    expect(resolved()).toBe(false);
+    click("fix-resolve");
+    expect(resolved()).toBe(true);
+    expect(screen.queryByTestId("fix-resolve")).toBeNull();
+
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("already there"));
+    expect(line(4)).toBe("\\v 1 the cat, a dog, the cat");
+    act(() => void undo(editorView()));
+    expect(editorView().state.doc.toString()).toBe(VERSES);
+  });
+
+  it("steps through several places and applies the fix to one", async () => {
+    await renderFix("the cat", "a cat");
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("Place 1 of 2"));
+    const selected = () => editorView().state.selection.main.from - editorView().state.doc.line(4).from;
+    expect(line(4)).toBe("\\v 1 the cat, the dog, the cat");
+    await press("Next");
+    expect(status()).toContain("Place 2 of 2");
+    await waitFor(() => expect(selected()).toBe(line(4).lastIndexOf("the cat")));
+    await press("Next");
+    expect(status()).toContain("Place 1 of 2");
+    await press("Previous");
+    await press("Apply here");
+    expect(line(4)).toBe("\\v 1 the cat, the dog, a cat");
+    expect(status()).toContain("Applied. Place 1 of 1");
+    await press("Apply here");
+    expect(line(4)).toBe("\\v 1 a cat, the dog, a cat");
+    expect(line(5)).toBe("\\v 2 the cat");
+    expect(status()).toContain("applied in 2 places");
+  });
+
+  it("applies a fix to all places at once", async () => {
+    await renderFix("the cat", "");
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("Place 1 of 2"));
+    await press("Apply to all");
+    expect(line(4)).toBe("\\v 1 , the dog, ");
+    act(() => void undo(editorView()));
+    expect(editorView().state.doc.toString()).toBe(VERSES);
+  });
+
+  it("does not replace a place that has moved without showing it again", async () => {
+    await renderFix("the cat", "a cat");
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("Place 1 of 2"));
+    const at = editorView().state.doc.line(4).from + 5;
+    act(() => editorView().dispatch({ changes: { from: at, insert: "Now " } }));
+    await press("Apply here");
+    expect(line(4)).toBe("\\v 1 Now the cat, the dog, the cat");
+    expect(status()).toContain("The text has changed");
+    await press("Apply here");
+    expect(line(4)).toBe("\\v 1 Now a cat, the dog, the cat");
+  });
+
+  it("says when the text is not in the verse", async () => {
+    await renderFix("the dog", "a dog", "2");
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("was not found in GEN 1:2. The verse may have changed"));
+    expect(screen.queryByTestId("fix-resolve")).toBeNull();
+    expect(editorView().state.doc.toString()).toBe(VERSES);
+    setField("Current text", "the cat"); // a different fix, so the message no longer fits
+    expect(screen.queryByTestId("fix-status")).toBeNull();
+  });
+
+  it("opens an editor for a file that shows only its preview", async () => {
+    await renderFix("the dog", "a dog");
+    await waitFor(() => expect(document.querySelector(".cm-editor")).toBeTruthy());
+    for (let i = 0; i < 3 && document.querySelector(".cm-editor"); i++) {
+      fireEvent.click(screen.getByRole("button", { name: /^Switch to .* view$/ }));
+    }
+    expect(document.querySelector(".cm-editor")).toBeNull();
+    await applyFix();
+    await waitFor(() => expect(status()).toContain("The fix is applied."));
+    expect(line(4)).toContain("a dog");
+  });
+
+  it("starts a fix from the selected text, but only text within one verse", async () => {
+    const { host } = await renderFix("the dog", "a dog");
+    await waitFor(() => expect(document.querySelector(".cm-editor")).toBeTruthy());
+    const from = VERSES.indexOf("the dog");
+    const add = async (anchor: number, head: number) => {
+      act(() => editorView().dispatch({ selection: { anchor, head } }));
+      await act(async () => click("review-add-finding"));
+    };
+    await add(from + 7, from);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Current text").value).toBe("the dog");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Proposed text").value).toBe("the dog");
+    expect(screen.getByTestId<HTMLButtonElement>("fix-apply").disabled).toBe(true); // no change yet
+    setField("Proposed text", "one dog");
+    expect(screen.getByTestId<HTMLButtonElement>("fix-apply").disabled).toBe(false);
+
+    await add(from, VERSES.length); // runs into verse 2
+    expect(screen.queryByTestId("finding-fix")).toBeNull();
+    click("fix-add"); // nothing suitable is selected, so it starts empty
+    expect(screen.getByTestId("finding-fix").textContent).toContain("Without it, the fix is not saved");
+
+    await act(async () => click("review-save"));
+    const saved = parseReview((await host.readCompanion("review", "/a/x.usfmrev")).content);
+    expect(saved.findings.map((f) => f.fix)).toEqual([
+      { current: "the dog", proposed: "a dog" },
+      { current: "the dog", proposed: "one dog" },
+      undefined,
+    ]);
+  });
+
+  it("shows but does not apply a fix of a finding that is not about a verse", async () => {
+    await renderFix("the dog", "a dog");
+    setField("About", "chapter");
+    expect(screen.getByTestId("finding-fix").textContent).toContain("Only a finding about a verse");
+    expect(screen.getByTestId("fix-diff")).toBeTruthy();
+    expect(screen.queryByTestId("fix-apply")).toBeNull();
+    setField("About", "verse");
+    expect(screen.getByTestId("fix-apply")).toBeTruthy();
+    click("fix-remove");
+    expect(screen.queryByTestId("finding-fix")).toBeNull();
   });
 });

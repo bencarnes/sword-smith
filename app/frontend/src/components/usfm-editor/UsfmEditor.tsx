@@ -61,8 +61,10 @@ export interface UsfmEditorHandle {
   selectSourceRange(from: number, to?: number): void;
   /** Replace the selection with `text`, as one undoable edit, and focus the editor. */
   insertText(text: string): void;
-  /** Offset of the cursor, or of the start of the selection; `null` if no view. */
-  getCursorOffset(): number | null;
+  /** Offsets of the selection, which are the same for a plain cursor; `null` if no view. */
+  getSelection(): { readonly from: number; readonly to: number } | null;
+  /** Replace each range by `text`, as one step for undo. The ranges must be in order. */
+  replaceRanges(ranges: readonly { readonly from: number; readonly to: number }[], text: string): void;
   /** Convert a 1-based line / 0-based column to a clamped source offset, or `null` if no view. */
   lineColumnToOffset(line: number, column: number): number | null;
   /** Open the find bar (same as Ctrl+F). */
@@ -264,8 +266,16 @@ export const UsfmEditor = forwardRef<UsfmEditorHandle, UsfmEditorProps>(function
       });
       view.focus();
     },
-    getCursorOffset() {
-      return viewRef.current?.state.selection.main.from ?? null;
+    getSelection() {
+      const selection = viewRef.current?.state.selection.main;
+      return selection ? { from: selection.from, to: selection.to } : null;
+    },
+    replaceRanges(ranges, text: string) {
+      viewRef.current?.dispatch({
+        changes: ranges.map(({ from, to }) => ({ from, to, insert: text })),
+        annotations: isolateHistory.of("full"),
+        userEvent: "input.replace",
+      });
     },
     lineColumnToOffset(line: number, column: number) {
       const view = viewRef.current;

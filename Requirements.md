@@ -314,3 +314,21 @@ A **review file** holds a review. Its name ends in `.usfmrev`, and [ReviewFileFo
 **18.13** If the place of a finding cannot be found, the app must say why.
 
 **18.14** The user must be able to save a schema of the review file format, which explains every field, for people who write review files by hand or make tools for them.
+
+A **fix** is a change to the text that a finding proposes. It has the current text and the proposed text. The proposed text is empty if the current text should be removed.
+
+**18.15** The user must be able to add a fix to a finding about a verse, change it and remove it. If text within one verse is selected when a finding or a fix is added, that text must become the current text.
+
+**18.16** The app must show the words that differ between the current and the proposed text.
+
+**18.17** The user must be able to apply a fix, which replaces the current text by the proposed text in the verse of the finding, and nowhere else. The app must only replace text that is exactly the same, including upper and lower case.
+
+**18.18** If the current text occurs more than once in the verse, the user must be able to go through the places, and apply the fix to one or to all of them.
+
+**18.19** Applying a fix must work like typing it: the user can undo it, and the file changes only when the user saves it.
+
+**18.20** If the current text is not in the verse, the app must say so, and say whether the proposed text is already there.
+
+**18.21** After applying a fix, the app must offer to mark the finding as resolved, but must not do that by itself.
+
+**18.22** If a review file has a fix on a finding that is not about a verse, the app must show it and keep it, but not apply it.

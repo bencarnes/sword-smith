@@ -54,9 +54,9 @@ export function useReview(options: Omit<UseCompanionFileOptions<Review>, "format
     setFilter: (filter: FindingFilter) => setView((v) => ({ ...viewOf(v), filter })),
     selectFinding,
     changeFinding,
-    /** Add a finding at `place` and select it. */
-    addFinding: (place: UsfmPlace, comment: ReviewComment) => {
-      const finding = newFinding(review, place, comment);
+    /** Add a finding at `place`, about the text `excerpt` if it is not empty, and select it. */
+    addFinding: (place: UsfmPlace, comment: ReviewComment, excerpt: string) => {
+      const finding = newFinding(review, place, comment, excerpt);
       edit((r) => ({ ...r, findings: [...r.findings, finding] }));
       selectFinding(finding.id);
     },

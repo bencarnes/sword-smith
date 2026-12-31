@@ -73,3 +73,30 @@ export function findUsfmPlace(
   if (overlapping != null) return { offset: overlapping };
   return { missing: foundChapter ? "verse" : "chapter" };
 }
+
+/**
+ * Find the text of a verse: from after its `\\v` and number to the next verse or chapter. If the
+ * file has the verse in parts, such as `\\v 3a` and `\\v 3b`, it covers all of them.
+ */
+export function findUsfmVerse(
+  usfm: string,
+  place: UsfmPlace,
+): { readonly from: number; readonly to: number } | { readonly missing: "chapter" | "verse" } {
+  const start = findUsfmPlace(usfm, place);
+  if ("missing" in start) return start;
+  const wanted = verseRange(place.verse ?? "");
+  let from: number | null = null;
+  let exact = false;
+  for (const match of usfm.slice(start.offset).matchAll(/\\(id|c|v)[ \t]+([^\s\\]+)/g)) {
+    const [whole, marker, value] = match as unknown as [string, string, string];
+    if (from == null) {
+      from = start.offset + match.index + whole.length;
+      exact = value === place.verse;
+      continue;
+    }
+    const range = marker === "v" && !exact && wanted ? verseRange(value) : null;
+    if (range && wanted && range[0] <= wanted[1] && wanted[0] <= range[1]) continue;
+    return { from, to: start.offset + match.index };
+  }
+  return { from: from ?? start.offset, to: usfm.length };
+}

@@ -7,6 +7,7 @@ import {
   type CompanionFileInfo,
 } from "../companion-file/CompanionFilePanel.js";
 import { useSettings } from "../settings-pane/settings-context.js";
+import { FixSection, type FixSectionProps } from "./FixSection.js";
 import {
   commentDateLabel,
   findingLevel,
@@ -35,6 +36,8 @@ export interface ReviewPanelProps extends CompanionFileActions {
   readonly onChangeFinding: (id: string, change: (finding: Finding) => Finding) => void;
   readonly onRemoveFinding: (id: string) => void;
   readonly onExportSchema: () => void;
+  /** For the fix of the selected finding. */
+  readonly fixProps: Omit<FixSectionProps, "finding" | "onChange">;
 }
 
 const LEVELS: readonly { readonly level: FindingLevel; readonly label: string }[] = [
@@ -57,6 +60,7 @@ export function ReviewPanel({
   onChangeFinding,
   onRemoveFinding,
   onExportSchema,
+  fixProps,
   ...fileProps
 }: ReviewPanelProps) {
   const { reviewerName } = useSettings().settings;
@@ -97,6 +101,7 @@ export function ReviewPanel({
             types={[...usedTypes(review).values()].filter((t) => t != null)}
             currentPlace={currentPlace}
             reviewerName={reviewerName}
+            fixProps={fixProps}
             onChange={(change) => onChangeFinding(selected.id, change)}
             onRemove={() => onRemoveFinding(selected.id)}
           />
@@ -117,6 +122,7 @@ function FindingDetails({
   types,
   currentPlace,
   reviewerName,
+  fixProps,
   onChange,
   onRemove,
 }: {
@@ -124,12 +130,13 @@ function FindingDetails({
   readonly types: readonly string[];
   readonly currentPlace: () => UsfmPlace;
   readonly reviewerName: string | undefined;
+  readonly fixProps: ReviewPanelProps["fixProps"];
   readonly onChange: (change: (finding: Finding) => Finding) => void;
   readonly onRemove: () => void;
 }) {
   const typeListId = useId();
   const [confirmingRemove, setConfirmingRemove] = useState(false);
-  const { book, chapter, verse, fix } = finding;
+  const { book, chapter, verse } = finding;
   const level = findingLevel(finding);
   const commentCount = finding.comments.filter((c) => c.text.trim() !== "").length;
   const books = STANDARD_USFM_BOOK_IDENTIFIERS.map((b) => b.code);
@@ -264,14 +271,7 @@ function FindingDetails({
         )}
       </div>
 
-      {fix ? (
-        <dl className="flex flex-col gap-1 text-sm" data-testid="finding-fix">
-          <dt className="text-xs text-gray-600 dark:text-gray-400">Current text</dt>
-          <dd className="whitespace-pre-wrap break-words">{fix.current}</dd>
-          <dt className="text-xs text-gray-600 dark:text-gray-400">Proposed text</dt>
-          <dd className="whitespace-pre-wrap break-words">{fix.proposed || <em>Remove the text</em>}</dd>
-        </dl>
-      ) : null}
+      <FixSection finding={finding} onChange={onChange} {...fixProps} />
 
       {confirmingRemove ? (
         <div role="alert" className="flex flex-col gap-2 text-sm">

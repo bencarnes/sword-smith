@@ -131,8 +131,10 @@ export interface UsfmPaneProps {
 export interface UsfmPaneEditorCursor {
   /** Insert text at the cursor, in place of any selected text. */
   insertText(text: string): void;
-  /** Offset of the cursor, or of the start of the selection. */
-  getOffset(): number | null;
+  /** Offsets of the selection, which are the same for a plain cursor. */
+  getSelection(): { readonly from: number; readonly to: number } | null;
+  /** Replace each range by `text`, as one step for undo. The ranges must be in order. */
+  replaceRanges(ranges: readonly { readonly from: number; readonly to: number }[], text: string): void;
 }
 
 export interface UsfmPaneSelectionRequest {
@@ -364,7 +366,8 @@ export function UsfmPane({
     if (!hasEditor) return;
     onEditorCursorChangeRef.current?.({
       insertText: (text) => editorRef.current?.insertText(text),
-      getOffset: () => editorRef.current?.getCursorOffset() ?? null,
+      getSelection: () => editorRef.current?.getSelection() ?? null,
+      replaceRanges: (ranges, text) => editorRef.current?.replaceRanges(ranges, text),
     });
     return () => onEditorCursorChangeRef.current?.(null);
   }, [hasEditor]);
