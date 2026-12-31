@@ -390,6 +390,29 @@ Suggested order: the file format, the panel and the list first, since they are u
 
 Possible later, not part of this step: findings that cover a range of verses, combining the reviews of several people, and marking findings in the editor's text. Replacing text in a chapter, a book or the whole Bible would belong to the search panel, not to reviews.
 
+## 13. Character palette files
+
+Improve how character palettes (section 11) are named and stored. A palette should work like a review: drop the file into the folder with the USFM files, and the app finds it by its extension, whatever its name is.
+
+- [ ] **Change the extension to `.charpal`.** The load dialog shows only these files, and saving adds the extension if the user leaves it out. If that changes the name to one that already exists, ask before overwriting it, since the system's dialog only checked the name as typed.
+- [ ] **Change the format to JSON,** still in UTF-8. Include a format version, and refuse files from a newer version, or with the wrong structure, with a message. Suggested form:
+
+  ```json
+  {
+    "version": 1,
+    "characters": ["é", "ñ", "ʼ", "\u0301", "\u00a0"]
+  }
+  ```
+
+- [ ] **Keep files readable for people.** Write combining marks, invisible characters and spaces as codes such as `\u0301`, since they can't be seen or would attach to the quotation mark before them. Write the other characters as they are. The line breaks of a file edited by hand are no longer kept, so the code for that can go.
+- [ ] **Allow whitespace characters in a palette,** such as the no-break space and the thin space, which the text format couldn't hold. Show a short name on their buttons, such as NBSP, as for other invisible characters. The box for adding characters still separates them by spaces, so also accept codes there, such as `U+00A0`.
+- [ ] **Load any palette in the open folder,** when the app starts and when the folder changes, if the folder has exactly one `.charpal` file. With several, load none, and list them in the panel so the user can pick one, as for reviews. Share the code for this with reviews.
+- [ ] **Keep the other rules for changing folders.** A folder without a palette shows none, but a palette that the user loaded or started stays. Decide what happens to that palette when the new folder has several. Suggested: it stays, and the list is still offered.
+- [ ] **Suggest a name when saving a new palette:** `characters.charpal` in the open folder.
+- [ ] **Simplify the backend.** With its own extension, a palette can be allowed by its name, like USFM files, so the list of allowed paths in `internal/files/palette.go` can go.
+- [ ] **Drop the old format.** No release has included `characterpalette.txt`, so the app doesn't need to read or convert it.
+- [ ] **Update the tests and docs:** 17.7 to 17.10 and the definition of a palette file in `Requirements.md`, and any mention of `characterpalette.txt`.
+
 ## Leave alone
 
 The Go module is already fast. Its full uncached test run takes 1.6s, including the whole-Bible tests.
